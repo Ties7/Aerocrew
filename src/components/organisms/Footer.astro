@@ -1,0 +1,287 @@
+---
+import { categories, collectionUrl } from '../../lib/navigation.js';
+
+interface Props {
+  /** 'minimal': alleen het logo, zoals op de winkelwagen (minder afleiding bij afrekenen) */
+  variant?: 'default' | 'minimal';
+}
+
+const { variant = 'default' } = Astro.props;
+
+const columns = [
+  {
+    title: 'Shop',
+    links: [categories.nieuw, categories.hoodies, categories.polos, categories.caps].map((c) => ({
+      href: collectionUrl(c.handle),
+      label: c.short,
+    })),
+  },
+  {
+    title: 'Service',
+    links: [
+      { href: '/pages/verzending', label: 'Verzending' },
+      { href: '/pages/retour', label: 'Retour' },
+      { href: '/pages/maattabel', label: 'Maattabel' },
+      { href: '/pages/contact', label: 'Contact' },
+    ],
+  },
+  {
+    title: 'Aerocrew',
+    links: [
+      { href: '/over', label: 'Ons verhaal' },
+      { href: '/pages/materialen', label: 'Materialen' },
+      { href: '/pages/vacatures', label: 'Vacatures' },
+    ],
+  },
+];
+
+// Op mobiel toont het ontwerp alleen de servicelinks, in twee kolommen
+const mobileLinks = columns[1].links;
+---
+
+{variant === 'minimal' ? (
+<footer class="site-footer site-footer--minimal only-desktop">
+  <a href="/" class="footer-logo-link">
+    <img class="footer-logo-minimal" src="/aerocrew_logo1.png" width="839" height="155" alt="Aerocrew, naar de homepage" />
+  </a>
+</footer>
+) : (
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="/" class="footer-logo-link">
+          <img class="footer-logo" src="/aerocrew_logo1.png" width="839" height="155" alt="Aerocrew, naar de homepage" />
+        </a>
+        <p class="footer-intro only-desktop">
+          Kleding voor luchtvaartliefhebbers. Nieuwe drops, eerst in je inbox.
+        </p>
+        <form class="newsletter" action="#" method="post">
+          <label for="newsletter-email" class="visually-hidden">E-mailadres voor de nieuwsbrief</label>
+          <input
+            id="newsletter-email"
+            class="newsletter-input"
+            type="email"
+            name="email"
+            placeholder="jouw@email.nl"
+            autocomplete="email"
+            required
+          />
+          <button type="submit" class="newsletter-button">OK</button>
+        </form>
+      </div>
+
+      {columns.map((column) => (
+        <nav class="footer-column only-desktop" aria-label={column.title}>
+          <h2 class="footer-heading">{column.title}</h2>
+          <ul>
+            {column.links.map((link) => (
+              <li><a href={link.href} class="footer-link">{link.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+
+      <nav class="footer-mobile-links only-mobile" aria-label="Service">
+        <ul>
+          {mobileLinks.map((link) => (
+            <li><a href={link.href} class="footer-link">{link.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+
+    <div class="footer-bottom label">
+      <p>© 2026 Aerocrew BV<span class="only-desktop"> — KVK 88451207</span></p>
+      <p class="only-desktop">
+        <a href="/pages/algemene-voorwaarden">Algemene voorwaarden</a> · <a href="/pages/privacy">Privacy</a>
+      </p>
+    </div>
+  </div>
+</footer>
+)}
+
+<style>
+  .site-footer--minimal {
+    padding: 56px var(--page-gutter);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .footer-logo-minimal {
+    display: block;
+    width: 119px;
+    height: auto;
+  }
+
+  .site-footer {
+    background-color: var(--color-white);
+  }
+
+  .container {
+    padding-inline: 20px;
+  }
+
+  .footer-top {
+    padding-top: 36px;
+  }
+
+  .footer-logo {
+    width: 97px;
+    height: auto;
+  }
+
+  .footer-intro {
+    margin-top: 17px;
+    max-width: 330px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--color-grey-500);
+  }
+
+  /* ---------- Nieuwsbrief ---------- */
+  .newsletter {
+    display: flex;
+    margin-top: 22px;
+    height: 43px;
+    border: 1px solid var(--color-line-input);
+  }
+
+  .newsletter-input {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 14px;
+    border: 0;
+    background: transparent;
+    font-size: 13px;
+    color: var(--color-grey-900);
+  }
+
+  .newsletter-input::placeholder {
+    color: var(--color-grey-500);
+    opacity: 1;
+  }
+
+  .newsletter-input:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .newsletter-button {
+    width: 55px;
+    border: 0;
+    background-color: var(--color-navy-900);
+    color: var(--color-white);
+    font-weight: var(--font-weight-medium);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    cursor: pointer;
+  }
+
+  .newsletter-button:hover {
+    background-color: var(--color-navy-700);
+  }
+
+  /* ---------- Links ---------- */
+  .footer-column ul,
+  .footer-mobile-links ul {
+    list-style: none;
+  }
+
+  .footer-link {
+    color: var(--color-grey-500);
+    text-decoration: none;
+  }
+
+  .footer-link:hover {
+    color: var(--color-navy-900);
+    text-decoration: underline;
+  }
+
+  .footer-mobile-links ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 10px;
+    margin-top: 24px;
+    font-size: 13px;
+    line-height: 23.4px;
+  }
+
+  /* ---------- Onderste regel ---------- */
+  .footer-bottom {
+    padding-block: 22px 28px;
+    font-size: 9.8px;
+    letter-spacing: 0.14em;
+    color: var(--color-grey-500);
+  }
+
+  .footer-bottom a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer-bottom a:hover {
+    color: var(--color-navy-900);
+    text-decoration: underline;
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 768px) {
+    .container {
+      padding-inline: var(--page-gutter);
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      column-gap: 40px;
+      padding-top: 72px;
+      padding-bottom: 57px;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .footer-logo {
+      width: 119px;
+    }
+
+    .newsletter {
+      max-width: 320px;
+      height: 44px;
+      margin-top: 27px;
+    }
+
+    .newsletter-input {
+      padding-inline: 16px;
+      font-size: 14px;
+    }
+
+    .newsletter-button {
+      width: 59px;
+    }
+
+    .footer-heading {
+      font-family: var(--font-primary);
+      font-weight: var(--font-weight-semibold);
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-grey-900);
+    }
+
+    .footer-column ul {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding-block: 24px 40px;
+      font-size: 11px;
+    }
+  }
+</style>

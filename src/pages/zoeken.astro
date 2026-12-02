@@ -1,0 +1,283 @@
+---
+/**
+ * Zoeken. Alle producten staan al (als productkaart) op de pagina;
+ * het script filtert ze terwijl je typt. Zoekt in naam, omschrijving,
+ * tags en opties (kleur, maat). Zonder zoekterm: populaire producten.
+ */
+import Layout from '../layouts/layout.astro';
+import PageHeader from '../components/molecules/PageHeader.astro';
+import SearchForm from '../components/molecules/SearchForm.astro';
+import ProductCard from '../components/molecules/ProductCard.astro';
+import { getAllProducts, getBestsellers } from '../lib/shopify.js';
+import { categories, collectionUrl } from '../lib/navigation.js';
+
+let products: any[] = [];
+let popular: any[] = [];
+try {
+  [products, popular] = await Promise.all([getAllProducts(), getBestsellers(4)]);
+} catch (error) {
+  console.error(error);
+}
+
+// Alle tekst waarin we zoeken, in kleine letters en zonder accenten
+const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const searchText = (product: any) =>
+  normalize([
+    product.title,
+    product.description,
+    ...(product.tags ?? []),
+    ...(product.options ?? []).flatMap((o: any) => o.optionValues.map((v: any) => v.name)),
+  ].join(' '));
+---
+
+<Layout title="Zoeken | Aerocrew" description="Zoek in alle producten van Aerocrew.">
+  <PageHeader title="Zoeken" breadcrumb={[{ label: 'Home', href: '/' }, { label: 'Zoeken' }]} />
+
+  <div class="search-page" data-search-page>
+    <div class="search-box">
+      <SearchForm autofocus />
+      <p class="status" role="status" data-status></p>
+    </div>
+
+    <section class="popular" aria-labelledby="popular-title" data-popular>
+      <h2 class="section-title" id="popular-title">Populair</h2>
+      <div class="grid">
+        {popular.map((product) => <ProductCard product={product} size="tall" />)}
+      </div>
+      <nav class="categories" aria-label="Of zoek per categorie">
+        <p class="categories-label label">Of kijk per categorie</p>
+        <ul>
+          {Object.values(categories).map((category) => (
+            <li><a href={collectionUrl(category.handle)}>{category.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </section>
+
+    <section class="results" aria-label="Zoekresultaten" data-results hidden>
+      <div class="grid">
+        {products.map((product) => (
+          <div class="result" data-result data-title={normalize(product.title)} data-text={searchText(product)}>
+            <ProductCard product={product} size="tall" />
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <div class="no-results" data-no-results hidden>
+      <p class="no-results-title">Niets gevonden</p>
+      <p>Probeer een ander woord, of bekijk <a href="/products">alle producten</a>.</p>
+    </div>
+
+    <script is:inline>
+      // Met een zoekterm in de link: 'Populair' meteen verbergen, zodat er niets verspringt
+      if (new URLSearchParams(location.search).get('q')) {
+        document.querySelector('[data-popular]').hidden = true;
+      }
+    </script>
+  </div>
+</Layout>
+
+<script>
+  const page = document.querySelector<HTMLElement>('[data-search-page]')!;
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]')!;
+  const status = page.querySelector<HTMLElement>('[data-status]')!;
+  const results = page.querySelector<HTMLElement>('[data-results]')!;
+  const popular = page.querySelector<HTMLElement>('[data-popular]')!;
+  const noResults = page.querySelector<HTMLElement>('[data-no-results]')!;
+  const items = [...page.querySelectorAll<HTMLElement>('[data-result]')];
+
+  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+
+  function search(query: string) {
+    const q = normalize(query);
+    const words = q.split(/\s+/).filter(Boolean);
+
+    if (words.length === 0) {
+      results.hidden = true;
+      noResults.hidden = true;
+      popular.hidden = false;
+      status.textContent = '';
+      return;
+    }
+
+    let count = 0;
+    items.forEach((item) => {
+      const text = item.dataset.text ?? '';
+      const title = item.dataset.title ?? '';
+      const match = words.every((word) => text.includes(word));
+      item.hidden = !match;
+      if (!match) return;
+      count += 1;
+      // Treffers in de naam eerst
+      const score = title.includes(q) ? 0 : words.every((word) => title.includes(word)) ? 1 : 2;
+      item.style.order = String(score);
+    });
+
+    popular.hidden = true;
+    results.hidden = count === 0;
+    noResults.hidden = count > 0;
+    status.textContent = count === 1
+      ? `1 resultaat voor ‘${query.trim()}’`
+      : `${count} resultaten voor ‘${query.trim()}’`;
+  }
+
+  // Zoekterm in de adresbalk bijhouden, zodat terug/delen werkt
+  function updateUrl(query: string) {
+    const url = new URL(location.href);
+    if (query.trim()) url.searchParams.set('q', query.trim());
+    else url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+  }
+
+  let timer: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      search(input.value);
+      updateUrl(input.value);
+    }, 120);
+  });
+
+  // Enter: niet de pagina herladen, alleen zoeken
+  input.form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    search(input.value);
+    updateUrl(input.value);
+    input.blur();
+  });
+
+  const initial = new URLSearchParams(location.search).get('q') ?? '';
+  input.value = initial;
+  search(initial);
+</script>
+
+<style>
+  .search-page {
+    padding: 24px 20px 64px;
+  }
+
+  .search-box {
+    max-width: 640px;
+  }
+
+  .status {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--color-grey-500);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .popular,
+  .results,
+  .no-results {
+    margin-top: 36px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .section-title {
+    font-weight: var(--font-weight-semibold);
+    font-size: 20px;
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .popular .grid {
+    margin-top: 16px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 12px;
+  }
+
+  .categories {
+    margin-top: 40px;
+  }
+
+  .categories-label {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--color-grey-500);
+  }
+
+  .categories ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    list-style: none;
+  }
+
+  .categories a {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding-inline: 16px;
+    border: 1px solid rgba(27, 58, 107, 0.22);
+    font-size: 13px;
+    text-decoration: none;
+    color: var(--color-grey-700);
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .categories a:hover {
+    border-color: var(--color-navy-900);
+    color: var(--color-navy-900);
+  }
+
+  .no-results {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--color-grey-700);
+  }
+
+  .no-results-title {
+    font-weight: var(--font-weight-semibold);
+    font-size: 20px;
+    color: var(--color-navy-900);
+  }
+
+  .no-results a {
+    color: var(--color-navy-700);
+  }
+
+  @media (min-width: 768px) {
+    .search-page {
+      padding: 40px var(--page-gutter) var(--section-gap);
+    }
+
+    .popular,
+    .results,
+    .no-results {
+      margin-top: 48px;
+    }
+
+    .section-title {
+      font-size: 26px;
+    }
+
+    .popular .grid {
+      margin-top: 24px;
+    }
+
+    .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 48px 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

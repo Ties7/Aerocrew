@@ -1,8 +1,9 @@
 ---
 import Layout from '../../layouts/layout.astro';
+import ProductListing from '../../components/organisms/ProductListing.astro';
 import { getAllProducts } from '../../lib/shopify.js';
 
-let products = [];
+let products: any[] = [];
 let fetchError = false;
 
 try {
@@ -12,42 +13,23 @@ try {
   fetchError = true;
 }
 ---
-<Layout title="Productoverzicht">
-  <h1>Productoverzicht</h1>
+
+<Layout title="Alle producten — Aerocrew">
   {fetchError ? (
-    <p>Producten konden niet worden geladen. Probeer het later opnieuw.</p>
-  ) : products.length === 0 ? (
-    <p>Geen producten gevonden.</p>
+    <p class="container fetch-error">Producten konden niet worden geladen. Probeer het later opnieuw.</p>
   ) : (
-    <ul class="product-grid">
-      {products.map((product) => (
-        <li>
-          <a href={`/products/${product.handle}`} class="product-card">
-            {product.featuredImage ? (
-            <img src={product.featuredImage.url} alt={product.featuredImage.altText ?? product.title ?? 'Productafbeelding'} />
-            ) : (
-            <div class="product-image-placeholder" role="img" aria-label="Geen afbeelding beschikbaar">?</div>
-            )}
-            <h2>{product.title}</h2>
-            <p>{product.priceRange.minVariantPrice.amount} {product.priceRange.minVariantPrice.currencyCode}</p>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <ProductListing
+      title="Alle producten"
+      description="De complete Aerocrew-collectie. Zware stoffen, geborduurde details, gemaakt om jaren mee te gaan."
+      descriptionMobile="De complete Aerocrew-collectie."
+      products={products}
+    />
   )}
 </Layout>
 
 <style>
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1.5rem;
-    list-style: none;
-    padding: 0;
-  }
-
-  .product-card {
-    text-decoration: none;
-    color: inherit;
+  .fetch-error {
+    padding-block: var(--space-16);
+    color: var(--color-grey-500);
   }
 </style>

@@ -1,0 +1,56 @@
+---
+/**
+ * Hier stuurt Shopify de klant terug na het inloggen. We wisselen de code
+ * om voor een token en gaan door naar het account (of de ?next-pagina).
+ * Deze URL moet in Shopify staan als 'Callback URI'.
+ */
+import Layout from '../../layouts/layout.astro';
+import Button from '../../components/atoms/Button.astro';
+---
+
+<Layout title="Inloggen… | Aerocrew">
+  <section class="callback" data-callback>
+    <p class="text" role="status" data-status>Even geduld, je wordt ingelogd…</p>
+    <div class="retry" data-retry hidden>
+      <Button href="/account/login">Opnieuw inloggen</Button>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { handleCallback } from '../../lib/customer.js';
+
+  const status = document.querySelector<HTMLElement>('[data-status]')!;
+  const retry = document.querySelector<HTMLElement>('[data-retry]')!;
+
+  handleCallback()
+    .then((next) => location.replace(next))
+    .catch((error) => {
+      console.error(error);
+      status.textContent = error instanceof Error ? error.message : 'Inloggen is mislukt.';
+      retry.hidden = false;
+    });
+</script>
+
+<style>
+  .callback {
+    max-width: 520px;
+    margin-inline: auto;
+    padding: 96px 20px 112px;
+    text-align: center;
+  }
+
+  .text {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--color-grey-700);
+  }
+
+  .retry {
+    margin-top: 24px;
+  }
+
+  .retry[hidden] {
+    display: none;
+  }
+</style>

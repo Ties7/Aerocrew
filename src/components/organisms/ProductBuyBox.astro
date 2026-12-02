@@ -1,0 +1,518 @@
+---
+/**
+ * Rechterkolom van de productpagina: kenmerken, naam, prijs, omschrijving,
+ * kleur- en maatkeuze, 'In winkelwagen' en de voorraadregel.
+ * Op mobiel staat de knop in een vaste balk onderin beeld.
+ *
+ * Elke Shopify-optie wordt een keuze: 'Kleur' als bolletjes, de rest
+ * (bv. 'Maat') als knoppen. Uitverkochte maten blijven zichtbaar, doorgestreept.
+ */
+import Button from '../atoms/Button.astro';
+import Chip from '../atoms/Chip.astro';
+import ColorPicker from '../molecules/ColorPicker.astro';
+import {
+  formatPrice,
+  getProductCode,
+  getMetafield,
+  getColorHex,
+  isColorOption,
+  isSizeOption,
+  sortSizes,
+} from '../../lib/product.js';
+
+interface Props {
+  product: any;
+  sizeGuideHref?: string;
+}
+
+const { product, sizeGuideHref = '#pasvorm' } = Astro.props;
+
+const variants: any[] = product.variants.nodes;
+const initialVariant = variants.find((v) => v.availableForSale) ?? variants[0];
+const selected: Record<string, string> = Object.fromEntries(
+  (initialVariant?.selectedOptions ?? []).map((o: any) => [o.name, o.value])
+);
+
+// Kenmerken boven de naam, bv. 'FLT AC—241 · 420 GSM · SS26'
+const code = getProductCode(product);
+const specs = [code && `FLT ${code}`, getMetafield(product, 'gewicht'), getMetafield(product, 'seizoen')].filter(Boolean);
+
+// Opties zonder echte keuze (Shopify's 'Default Title') laten we weg
+const options = (product.options as any[])
+  .filter((option) => !(option.optionValues.length === 1 && option.optionValues[0].name === 'Default Title'))
+  .map((option) => {
+    const isColor = isColorOption(option.name);
+    const names: string[] = option.optionValues.map((v: any) => v.name);
+    return {
+      name: option.name,
+      label: isSizeOption(option.name) ? 'Maat' : isColor ? 'Kleur' : option.name === 'Title' ? 'Uitvoering' : option.name,
+      // Lange keuzes (geen maten) krijgen knoppen die meegroeien met de tekst
+      isWide: names.some((name) => name.length > 4),
+      isColor,
+      isSize: isSizeOption(option.name),
+      colors: isColor
+        ? option.optionValues.map((v: any) => ({ name: v.name, hex: getColorHex(v) ?? '#C2D4F0' }))
+        : [],
+      values: isSizeOption(option.name) ? sortSizes(names) : names,
+    };
+  });
+
+// Is een waarde leverbaar in combinatie met de andere gekozen opties?
+const isAvailable = (optionName: string, value: string) =>
+  variants.some((variant) =>
+    variant.availableForSale &&
+    variant.selectedOptions.every((o: any) =>
+      o.name === optionName ? o.value === value : selected[o.name] === undefined || selected[o.name] === o.value
+    )
+  );
+
+const price = initialVariant ? formatPrice(initialVariant.price) : formatPrice(product.priceRange.minVariantPrice);
+const inStock = Boolean(initialVariant?.availableForSale);
+
+// Korte samenvatting voor de mobiele balk, bv. 'Maat M · Navy'
+const summary = [
+  ...options.filter((o) => !o.isColor).map((o) => `${o.label} ${selected[o.name] ?? ''}`.trim()),
+  ...options.filter((o) => o.isColor).map((o) => selected[o.name]),
+].filter(Boolean).join(' · ');
+
+const variantData = variants.map((v) => ({
+  id: v.id,
+  available: v.availableForSale,
+  price: v.price,
+  options: v.selectedOptions,
+  image: v.image,
+}));
+---
+
+<form class="buy-box" data-buy-form>
+  <script type="application/json" data-variants set:html={JSON.stringify(variantData)} />
+  <input type="hidden" name="merchandiseId" value={initialVariant?.id} data-variant-id />
+
+  {specs.length > 0 && (
+    <p class="specs label">
+      {specs.map((spec) => <span>{spec}</span>)}
+    </p>
+  )}
+
+  <h1 class="title">{product.title}</h1>
+  <p class="price" data-price>{price}</p>
+  {product.description && <p class="description">{product.description}</p>}
+
+  {options.length > 0 && (
+    <div class="options">
+      {options.map((option, index) => {
+        const labelId = `option-label-${index}`;
+        return (
+          <div class="option" role="radiogroup" aria-labelledby={labelId}>
+            <div class="option-header">
+              <span class="option-label" id={labelId}>{option.label}</span>
+              {option.isColor ? (
+                <span class="option-value" data-option-value={option.name}>{selected[option.name]}</span>
+              ) : option.isSize ? (
+                <a class="option-link" href={sizeGuideHref} data-size-guide>Maattabel</a>
+              ) : null}
+            </div>
+
+            {option.isColor ? (
+              <ColorPicker name={option.name} colors={option.colors} selected={selected[option.name]} />
+            ) : (
+              <div class:list={['option-chips', { 'option-chips--wide': option.isWide }]}>
+                {option.values.map((value) => (
+                  <Chip
+                    type="radio"
+                    size="large"
+                    name={option.name}
+                    value={value}
+                    checked={selected[option.name] === value}
+                    disabled={!isAvailable(option.name, value)}
+                    data-option={option.name}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  )}
+
+  <div class="actions only-desktop">
+    <Button type="submit" size="large" fullWidth data-submit disabled={!inStock}>
+      <span data-submit-label>{inStock ? `In winkelwagen — ${price}` : 'Uitverkocht'}</span>
+    </Button>
+    <a class="wishlist" href="/verlanglijst" aria-label="Bewaar op je verlanglijst">
+      <img src="/icons/heart.svg" width="20" height="20" alt="" />
+    </a>
+  </div>
+
+  <p class="stock" data-stock hidden={!inStock}>
+    <span>Op voorraad — <span class="only-desktop">voor 22:00 besteld, </span>morgen bezorgd</span>
+  </p>
+  <p class="stock stock--out" data-stock-out hidden={inStock}>Uitverkocht in deze uitvoering</p>
+
+  <p class="visually-hidden" role="status" data-cart-feedback></p>
+  <noscript>
+    <p class="noscript">Bestellen werkt alleen met JavaScript ingeschakeld.</p>
+  </noscript>
+
+  <!-- Mobiel: vaste balk onderin met samenvatting en knop -->
+  <div class="sticky-bar only-mobile">
+    <div class="sticky-info">
+      {summary && <p class="sticky-summary" data-summary>{summary}</p>}
+      <p class="sticky-price" data-price>{price}</p>
+    </div>
+    <div class="sticky-action">
+      <Button type="submit" size="large" fullWidth data-submit disabled={!inStock}>
+        <span data-submit-label-short>{inStock ? 'In winkelwagen' : 'Uitverkocht'}</span>
+      </Button>
+    </div>
+  </div>
+</form>
+
+<script>
+  import { createCart, addCartLine } from '../../lib/shopify.js';
+  import { flyToCart } from '../../lib/cart-animation.js';
+  import { formatPrice } from '../../lib/product.js';
+
+  type Variant = {
+    id: string;
+    available: boolean;
+    price: { amount: string; currencyCode: string };
+    options: { name: string; value: string }[];
+    image?: { url: string; altText?: string | null } | null;
+  };
+
+  document.querySelectorAll<HTMLFormElement>('[data-buy-form]').forEach((form) => {
+    const variants: Variant[] = JSON.parse(form.querySelector('[data-variants]')?.textContent ?? '[]');
+    const inputs = [...form.querySelectorAll<HTMLInputElement>('input[data-option]')];
+    const variantIdInput = form.querySelector<HTMLInputElement>('[data-variant-id]')!;
+    const submitButtons = [...form.querySelectorAll<HTMLButtonElement>('[data-submit]')];
+    const feedback = form.querySelector<HTMLElement>('[data-cart-feedback]')!;
+
+    const getSelection = () => {
+      const selection: Record<string, string> = {};
+      inputs.filter((input) => input.checked).forEach((input) => {
+        selection[input.dataset.option!] = input.value;
+      });
+      return selection;
+    };
+
+    const matches = (variant: Variant, selection: Record<string, string>) =>
+      variant.options.every((o) => selection[o.name] === undefined || selection[o.name] === o.value);
+
+    let currentVariant: Variant | undefined;
+
+    const update = () => {
+      const selection = getSelection();
+      currentVariant = variants.find((variant) => matches(variant, selection));
+      const available = Boolean(currentVariant?.available);
+      const price = currentVariant ? formatPrice(currentVariant.price) : '';
+
+      // Maten die in de gekozen kleur niet leverbaar zijn: doorgestreept
+      inputs.forEach((input) => {
+        if (input.closest('.color-picker')) return;
+        const option = input.dataset.option!;
+        const test = { ...selection, [option]: input.value };
+        input.disabled = !variants.some((variant) => variant.available && matches(variant, test));
+      });
+
+      variantIdInput.value = currentVariant?.id ?? '';
+
+      // Laat de galerij de foto van deze variant tonen (bv. de gekozen kleur)
+      if (currentVariant?.image) {
+        document.dispatchEvent(new CustomEvent('variant:change', { detail: { image: currentVariant.image } }));
+      }
+      form.querySelectorAll('[data-price]').forEach((el) => { if (price) el.textContent = price; });
+      form.querySelectorAll<HTMLElement>('[data-option-value]').forEach((el) => {
+        el.textContent = selection[el.dataset.optionValue!] ?? '';
+      });
+
+      const summary = form.querySelector('[data-summary]');
+      if (summary) {
+        const parts = inputs.filter((input) => input.checked);
+        const nonColor = parts.filter((i) => !i.closest('.color-picker'))
+          .map((i) => `${i.closest('[role="radiogroup"]')?.querySelector('.option-label')?.textContent ?? ''} ${i.value}`.trim());
+        const color = parts.filter((i) => i.closest('.color-picker')).map((i) => i.value);
+        summary.textContent = [...nonColor, ...color].join(' · ');
+      }
+
+      form.querySelector<HTMLElement>('[data-stock]')!.hidden = !available;
+      form.querySelector<HTMLElement>('[data-stock-out]')!.hidden = available;
+      submitButtons.forEach((button) => { button.disabled = !available; });
+      const long = form.querySelector('[data-submit-label]');
+      const short = form.querySelector('[data-submit-label-short]');
+      if (long) long.textContent = available ? `In winkelwagen — ${price}` : 'Uitverkocht';
+      if (short) short.textContent = available ? 'In winkelwagen' : 'Uitverkocht';
+    };
+
+    inputs.forEach((input) => input.addEventListener('change', update));
+    update();
+
+    // 'Maattabel' opent het blok 'Pasvorm'
+    form.querySelector<HTMLAnchorElement>('[data-size-guide]')?.addEventListener('click', (event) => {
+      const target = document.querySelector<HTMLDetailsElement>(event.currentTarget instanceof HTMLAnchorElement ? event.currentTarget.hash : '');
+      if (target instanceof HTMLDetailsElement) target.open = true;
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!currentVariant?.available) return;
+
+      submitButtons.forEach((button) => { button.disabled = true; });
+      feedback.textContent = 'Toevoegen…';
+
+      // De productfoto vliegt meteen naar het tasje; tegelijk gaat het verzoek naar Shopify
+      const flight = flyToCart({
+        image: document.querySelector<HTMLElement>('[data-gallery] .gallery-item:first-child [data-gallery-media]') ?? undefined,
+        from: (event.submitter as HTMLElement) ?? undefined,
+      });
+
+      try {
+        const cartId = localStorage.getItem('cartId');
+        const cart = cartId
+          ? await addCartLine(cartId, currentVariant.id)
+          : await createCart(currentVariant.id);
+
+        localStorage.setItem('cartId', cart.id);
+        await flight;
+        document.dispatchEvent(new CustomEvent('cart:updated', {
+          detail: { count: cart.totalQuantity, added: true },
+        }));
+        feedback.textContent = 'Toegevoegd aan je winkelwagen.';
+
+        // Even 'Toegevoegd' op de knoppen tonen
+        const labels = form.querySelectorAll('[data-submit-label], [data-submit-label-short]');
+        labels.forEach((label) => { label.textContent = 'Toegevoegd ✓'; });
+        setTimeout(update, 2000);
+      } catch (error) {
+        console.error(error);
+        feedback.textContent = 'Er ging iets mis, probeer het opnieuw.';
+      } finally {
+        submitButtons.forEach((button) => { button.disabled = !currentVariant?.available; });
+      }
+    });
+  });
+</script>
+
+<style>
+  /* ---------- Kenmerken, naam, prijs ---------- */
+  .specs {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--color-line-dashed);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--color-blue-500);
+  }
+
+  .title {
+    margin-top: 19px;
+    font-weight: var(--font-weight-bold);
+    font-size: 28px;
+    line-height: 1.08;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .price {
+    margin-top: 9px;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--color-grey-900);
+  }
+
+  .description {
+    margin-top: 15px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--color-grey-700);
+  }
+
+  /* ---------- Opties ---------- */
+  .options {
+    margin-top: 29px;
+  }
+
+  .option + .option {
+    margin-top: 26px;
+  }
+
+  .option-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .option-label {
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-grey-900);
+  }
+
+  .option-value {
+    color: var(--color-grey-500);
+  }
+
+  .option-link {
+    color: var(--color-navy-700);
+    text-decoration: underline;
+  }
+
+  .option-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .option-chips--wide {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  /* ---------- Knop en voorraad ---------- */
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 66px;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .wishlist {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-line-button);
+    transition: border-color 0.2s ease;
+  }
+
+  .wishlist:hover {
+    border-color: var(--color-navy-900);
+  }
+
+  .stock {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 24px;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--color-grey-500);
+  }
+
+  .stock::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--color-blue-500);
+  }
+
+  .stock--out::before {
+    background-color: var(--color-blue-100);
+  }
+
+  .stock[hidden] {
+    display: none;
+  }
+
+  .noscript {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  /* ---------- Mobiele balk onderin ---------- */
+  .sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 14px 20px calc(22px + env(safe-area-inset-bottom));
+    background-color: var(--color-white);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .sticky-summary {
+    font-size: 11px;
+    line-height: 1;
+    color: var(--color-grey-500);
+    white-space: nowrap;
+  }
+
+  .sticky-price {
+    margin-top: 3px;
+    font-weight: var(--font-weight-medium);
+    font-size: 16px;
+    line-height: 1;
+    color: var(--color-grey-900);
+    white-space: nowrap;
+  }
+
+  .sticky-action {
+    flex: 1;
+  }
+
+  /* Ruimte onderaan zodat de balk niets van de pagina afdekt */
+  @media (max-width: 767px) {
+    :global(body) {
+      padding-bottom: calc(87px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 768px) {
+    .specs {
+      padding-bottom: 16px;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+    }
+
+    .title {
+      margin-top: 28px;
+      font-size: 42px;
+      line-height: 1.05;
+    }
+
+    .price {
+      margin-top: 12px;
+      font-size: 22px;
+    }
+
+    .description {
+      margin-top: 21px;
+      font-size: 15px;
+    }
+
+    .options {
+      margin-top: 37px;
+    }
+
+    .option + .option {
+      margin-top: 32px;
+    }
+
+    .option-header {
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .option-chips:not(.option-chips--wide) {
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    }
+
+    .stock {
+      margin-top: 14px;
+    }
+  }
+</style>

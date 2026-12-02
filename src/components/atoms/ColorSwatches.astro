@@ -1,0 +1,73 @@
+---
+/**
+ * Rij kleurbolletjes onder een productkaart.
+ * Het eerste bolletje krijgt een ring (geselecteerde kleur), zoals in Figma.
+ */
+interface Props {
+  colors: { name: string; hex: string }[];
+}
+
+const { colors } = Astro.props;
+
+// Witte (of bijna witte) bolletjes krijgen een randje, anders zijn ze onzichtbaar.
+const isLight = (hex: string) => {
+  const value = hex.replace('#', '');
+  if (value.length !== 6) return false;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 > 235;
+};
+---
+
+{colors.length > 0 && (
+  <ul class="swatches" aria-label="Beschikbare kleuren">
+    {colors.map((color, index) => (
+      <li
+        class:list={['swatch', { 'swatch--light': isLight(color.hex), 'swatch--active': index === 0 }]}
+        style={`--swatch: ${color.hex}`}
+        title={color.name}
+      >
+        <span class="visually-hidden">{color.name}</span>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .swatches {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+  }
+
+  .swatch {
+    position: relative;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background-color: var(--swatch);
+  }
+
+  .swatch--light {
+    box-shadow: inset 0 0 0 1px var(--color-line-input);
+  }
+
+  @media (min-width: 768px) {
+    .swatches {
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* Ring om de geselecteerde kleur (alleen in het desktopontwerp) */
+    .swatch--active::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border: 1px solid var(--color-line-input);
+      border-radius: 50%;
+    }
+  }
+</style>

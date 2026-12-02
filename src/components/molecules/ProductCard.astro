@@ -1,0 +1,184 @@
+---
+/**
+ * Productkaart uit Figma (component 'PRODUCTKAART'):
+ * afbeelding, naam, prijs en kleurbolletjes.
+ * - `showCode`: artikelcode linksboven (homepage-bestsellers)
+ * - `size="tall"`: hoger beeld, zoals in het productoverzicht
+ * - `size="small"`: bijna vierkant, zoals 'Combineert met' op de productpagina
+ * - `size="wide"`: breder dan hoog, zoals 'Maak je bestelling af' in de winkelwagen
+ * Badge rechtsboven ('Nieuw' / 'Bijna op') komt uit de Shopify-tags.
+ */
+import ImagePlaceholder from '../atoms/ImagePlaceholder.astro';
+import ColorSwatches from '../atoms/ColorSwatches.astro';
+import { formatPrice, getProductColors, getProductCode, getProductBadge } from '../../lib/product.js';
+
+interface Props {
+  product: any;
+  headingLevel?: 'h2' | 'h3';
+  showCode?: boolean;
+  size?: 'default' | 'tall' | 'small' | 'wide';
+  showColors?: boolean;
+}
+
+const { product, headingLevel = 'h3', showCode = false, size = 'default', showColors = true } = Astro.props;
+const Heading = headingLevel;
+
+const code = showCode ? getProductCode(product) : null;
+const badge = getProductBadge(product);
+const colors = showColors ? getProductColors(product) : [];
+const image = product.featuredImage;
+---
+
+<article class:list={['product-card', `product-card--${size}`]}>
+  <a href={`/products/${product.handle}`} class="product-link">
+    <div class="product-media">
+      {image ? (
+        <img
+          class="product-image"
+          src={image.url}
+          alt={image.altText ?? product.title}
+          width={image.width}
+          height={image.height}
+          loading="lazy"
+        />
+      ) : (
+        <ImagePlaceholder label="Product" />
+      )}
+      {code && <span class="product-tag product-code label only-desktop">{code}</span>}
+      {badge && <span class:list={['product-tag', 'product-badge', 'label', `product-badge--${badge.tone}`]}>{badge.label}</span>}
+    </div>
+    <Heading class="product-name">{product.title}</Heading>
+  </a>
+  <p class="product-price">{formatPrice(product.priceRange.minVariantPrice)}</p>
+  <ColorSwatches colors={colors} />
+</article>
+
+<style>
+  .product-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .product-media {
+    position: relative;
+    aspect-ratio: 173 / 220;
+    overflow: hidden;
+    background-color: var(--color-surface-image);
+  }
+
+  .product-card--tall .product-media {
+    aspect-ratio: 173 / 230;
+  }
+
+  .product-card--small .product-media {
+    aspect-ratio: 169 / 180;
+  }
+
+  .product-card--wide .product-media {
+    aspect-ratio: 314 / 280;
+  }
+
+  .product-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .product-link:hover .product-image {
+    transform: scale(1.03);
+  }
+
+  /* Labels op de afbeelding (artikelcode links, badge rechts) */
+  .product-tag {
+    position: absolute;
+    top: 8px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding-inline: 7px;
+    font-size: 8.6px;
+    letter-spacing: 0.15em;
+  }
+
+  .product-code {
+    left: 14px;
+    top: 14px;
+    height: 22px;
+    padding-inline: 9px;
+    background-color: var(--color-white);
+    color: var(--color-navy-900);
+    font-size: 9.2px;
+    letter-spacing: 0.17em;
+  }
+
+  .product-badge {
+    right: 8px;
+  }
+
+  .product-badge--dark {
+    background-color: var(--color-navy-900);
+    color: var(--color-white);
+  }
+
+  .product-badge--light {
+    background-color: var(--color-white);
+    color: var(--color-grey-500);
+  }
+
+  .product-name {
+    margin-top: 8px;
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--text-product-name);
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--color-grey-900);
+  }
+
+  .product-link:hover .product-name {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .product-price {
+    margin-top: 8px;
+    margin-bottom: 11px;
+    font-size: var(--text-product-name);
+    line-height: 1;
+    color: var(--color-navy-900);
+  }
+
+  @media (min-width: 768px) {
+    .product-media {
+      aspect-ratio: 314 / 390;
+    }
+
+    .product-card--tall .product-media {
+      aspect-ratio: 328 / 430;
+    }
+
+    .product-tag {
+      top: 14px;
+      height: 22px;
+      padding-inline: 9px;
+      font-size: 9.5px;
+      letter-spacing: 0.15em;
+    }
+
+    .product-badge {
+      right: 14px;
+    }
+
+    .product-name {
+      margin-top: 14px;
+    }
+
+    .product-price {
+      margin-top: 6px;
+      margin-bottom: 12px;
+    }
+  }
+</style>

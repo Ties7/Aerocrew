@@ -1,0 +1,112 @@
+---
+/**
+ * Navy balk bovenaan elke pagina.
+ * - Brede schermen (vanaf 1100px): alle meldingen naast elkaar.
+ * - Smallere schermen: één melding tegelijk, die rustig wisselt.
+ *   Schermlezers lezen gewoon alle meldingen voor.
+ */
+const messages = ['Gratis verzending vanaf €75', '30 dagen ruilen', 'Verzonden vanaf Schiphol-Rijk'];
+---
+
+<div class="announcement label" data-announcement>
+  <p class="messages">
+    {messages.map((message, index) => (
+      <span class:list={['message', { 'is-active': index === 0 }]}>
+        {index > 0 && <span class="separator" aria-hidden="true">·</span>}
+        {message}
+      </span>
+    ))}
+  </p>
+</div>
+
+<script>
+  // Op smalle schermen om de 4 seconden naar de volgende melding.
+  // Pauzeert als je erop staat met de muis, of als het tabblad niet zichtbaar is.
+  const INTERVAL = 4000;
+
+  document.querySelectorAll<HTMLElement>('[data-announcement]').forEach((bar) => {
+    const items = [...bar.querySelectorAll<HTMLElement>('.message')];
+    if (items.length < 2) return;
+
+    const narrow = window.matchMedia('(max-width: 1099px)');
+    let active = 0;
+    let paused = false;
+
+    setInterval(() => {
+      if (!narrow.matches || paused || document.hidden) return;
+      const leaving = items[active];
+      leaving.classList.remove('is-active');
+      leaving.classList.add('is-leaving');
+      setTimeout(() => leaving.classList.remove('is-leaving'), 600);
+      active = (active + 1) % items.length;
+      items[active].classList.add('is-active');
+    }, INTERVAL);
+
+    bar.addEventListener('mouseenter', () => { paused = true; });
+    bar.addEventListener('mouseleave', () => { paused = false; });
+  });
+</script>
+
+<style>
+  .announcement {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding-inline: var(--page-gutter);
+    background-color: var(--color-navy-900);
+    color: var(--color-white);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .separator {
+    margin-inline: 0.9em;
+  }
+
+  /* Smal: alle meldingen op dezelfde plek, alleen de actieve is zichtbaar */
+  @media (max-width: 1099px) {
+    .messages {
+      display: grid;
+    }
+
+    .message {
+      grid-area: 1 / 1;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .message.is-active {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* De nieuwe komt van onderen, de oude schuift omhoog weg */
+    .message.is-leaving {
+      transform: translateY(-8px);
+    }
+
+    .separator {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1099px) and (prefers-reduced-motion: reduce) {
+    .message,
+    .message.is-leaving {
+      transform: none;
+      transition: opacity 0.3s ease;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .announcement {
+      height: 38px;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+    }
+  }
+</style>

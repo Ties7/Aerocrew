@@ -1,0 +1,27 @@
+---
+/**
+ * Categoriepagina: één pagina per Shopify-collectie.
+ * Titel en omschrijving komen uit Shopify (Producten → Collecties).
+ */
+import Layout from '../../layouts/layout.astro';
+import ProductListing from '../../components/organisms/ProductListing.astro';
+import { getAllCollections, getCollection } from '../../lib/shopify.js';
+
+export async function getStaticPaths() {
+  const collections = await getAllCollections();
+  return collections.map((collection: { handle: string }) => ({
+    params: { handle: collection.handle },
+  }));
+}
+
+const { handle } = Astro.params;
+const collection = await getCollection(handle);
+---
+
+<Layout title={`${collection.title} — Aerocrew`} description={collection.description || undefined}>
+  <ProductListing
+    title={collection.title}
+    description={collection.description || undefined}
+    products={collection.products.nodes}
+  />
+</Layout>

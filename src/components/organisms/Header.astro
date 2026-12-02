@@ -1,212 +1,543 @@
 ---
-const currentPath = Astro.url.pathname;
+/**
+ * Header.
+ * - Desktop (vanaf 1024px): twee rijen. Boven het logo in het midden met de
+ *   iconen rechts, daaronder het menu gecentreerd over de volle breedte.
+ * - Mobiel: menuknop links, logo in het midden, iconen rechts. Het menu is een
+ *   schermvullende <dialog> die van onder naar boven inschuift.
+ */
+import { mainNav as navLinks, serviceNav } from '../../lib/navigation.js';
 
-const navLinks = [
-  { href: '/products/nieuw', label: 'Nieuw' },
-  { href: '/products/hoodiesensweaters', label: 'Hoodies & Sweaters' },
-  { href: '/products/polosenshirts', label: 'Polos & Shirts' },
-  { href: '/products/caps', label: 'Caps' },
-  { href: '/products/accessoires', label: 'Accessoires' },
-  { href: '/over', label: 'Over' },
-];
+interface Props {
+  /**
+   * 'product': op mobiel een terugpijl in plaats van het menu
+   * en een hartje in plaats van zoeken (Figma 'Product Detail - Mobile').
+   * 'cart': op mobiel een terugpijl in plaats van het menu (Figma winkelwagen).
+   */
+  variant?: 'default' | 'product' | 'cart';
+  backHref?: string;
+}
+
+const { variant = 'default', backHref = '/products' } = Astro.props;
+const isProduct = variant === 'product';
+const hasBack = variant !== 'default';
+
+// Zonder slash aan het eind, zodat '/collections/caps/' ook als actief telt
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
 ---
 
-<header>
-  <nav>
-      <details class="nav-mobile">
-            <summary class="hamburger" aria-label="Menu openen">
-                <span class="bar" aria-hidden="true"></span>
-                <span class="bar" aria-hidden="true"></span>
-                <span class="bar" aria-hidden="true"></span>
-            </summary>
-            <ul class="nav-list-mobile">
-                {navLinks.map((link) => (
-                    <li class="nav-item">
-                        <a
-                            href={link.href}
-                            class={`nav-link ${currentPath === link.href ? 'active' : ''}`}
-                        >
-                            {link.label}
-                        </a>
-                    </li>
-                ))}
-            </ul>
-      </details>
+<header class:list={['site-header', { 'site-header--product': isProduct, 'site-header--back': hasBack }]}>
+  <div class="bar">
+    <div class="bar-start">
+      {hasBack && (
+        <a href={backHref} class="back-link" aria-label="Terug naar het overzicht">
+          <img src="/icons/back.svg" width="20" height="20" alt="" />
+        </a>
+      )}
+      <button type="button" class="menu-toggle" aria-label="Menu openen" aria-haspopup="dialog" data-menu-open>
+        <img src="/icons/menu.svg" width="20" height="20" alt="" />
+      </button>
+    </div>
 
-      <a href="/" class="logo-link">
-        <img class="logo" src="/aerocrew_logo1.png" alt="Aerocrew logo" />
+    <a href="/" class="logo-link">
+      <img class="logo" src="/aerocrew_logo1.png" width="839" height="155" alt="Aerocrew, naar de homepage" />
+    </a>
+
+    <div class="nav-icons">
+      <a href="/zoeken" class="icon-link search-link" aria-label="Zoeken">
+        <img src="/icons/search.svg" width="20" height="20" alt="" />
       </a>
+      <a href="/account" class="icon-link account-link" aria-label="Account">
+        <img src="/icons/account.svg" width="20" height="20" alt="" />
+      </a>
+      <a href="/verlanglijst" class="icon-link wishlist-link" aria-label="Verlanglijst">
+        <img src="/icons/heart.svg" width="20" height="20" alt="" />
+      </a>
+      <a href="/cart" class="icon-link cart-link" aria-label="Winkelwagen" data-cart-icon>
+        <img src="/icons/bag.svg" width="20" height="20" alt="" />
+        <span class="cart-count" data-cart-count hidden></span>
+      </a>
+    </div>
+  </div>
 
-      <ul class="nav-list-desktop">
-          {navLinks.map((link) => (
-              <li class="nav-item">
-                  <a href={link.href} class={`nav-link ${currentPath === link.href ? 'active' : ''}`}>
-                      {link.label}
-                  </a>
-              </li>
-          ))}
-      </ul>
-
-      <div class="nav-icons">
-        <a href="/zoeken" class="extra-link">
-          <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
-        </a>
-        <a href="/cart" class="extra-link">
-          <i class="fa-solid fa-cart-shopping cart-icon" aria-hidden="true"></i>
-        </a>
-      </div>
+  <nav class="nav-desktop" aria-label="Hoofdmenu">
+    <ul>
+      {navLinks.map((link) => (
+        <li>
+          <a
+            href={link.href}
+            class:list={['nav-link', { muted: link.muted }]}
+            aria-current={currentPath === link.href ? 'page' : undefined}
+          >
+            {link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
   </nav>
-
 </header>
 
+<!-- Mobiel menu: schuift van onder naar boven in beeld -->
+<dialog class="menu" aria-label="Menu" data-menu>
+  <div class="menu-top">
+    <button type="button" class="menu-close" aria-label="Menu sluiten" data-menu-close>
+      <span class="icon-close" aria-hidden="true"></span>
+    </button>
+    <a href="/" class="logo-link">
+      <img class="logo" src="/aerocrew_logo1.png" width="839" height="155" alt="Aerocrew, naar de homepage" />
+    </a>
+  </div>
+
+  <nav class="menu-body" aria-label="Menu">
+    <ul class="menu-main">
+      {navLinks.map((link, index) => (
+        <li style={`--i: ${index}`}>
+          <a href={link.href} aria-current={currentPath === link.href ? 'page' : undefined}>{link.label}</a>
+        </li>
+      ))}
+    </ul>
+    <ul class="menu-service">
+      {serviceNav.map((link, index) => (
+        <li style={`--i: ${navLinks.length + index}`}>
+          <a href={link.href} aria-current={currentPath === link.href ? 'page' : undefined}>{link.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</dialog>
+
+<script>
+  import { getCart } from '../../lib/shopify.js';
+
+  // ---------- Mobiel menu ----------
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]');
+  const openButton = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function closeMenu() {
+    if (!menu?.open || menu.classList.contains('is-closing')) return;
+    if (reduceMotion.matches) {
+      menu.close();
+      return;
+    }
+    // Eerst naar beneden schuiven, dan pas echt sluiten
+    menu.classList.add('is-closing');
+    const finish = () => {
+      menu.classList.remove('is-closing');
+      menu.close();
+    };
+    menu.addEventListener('animationend', (event) => {
+      if (event.target === menu) finish();
+    }, { once: true });
+    // Vangnet als de animatie niet afloopt
+    setTimeout(() => { if (menu.open) finish(); }, 400);
+  }
+
+  openButton?.addEventListener('click', () => menu?.showModal());
+  menu?.querySelector('[data-menu-close]')?.addEventListener('click', closeMenu);
+  // Escape: ook met de animatie sluiten
+  menu?.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeMenu();
+  });
+  // Groter scherm geworden terwijl het menu open is: gewoon sluiten
+  window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
+    if (event.matches) menu?.close();
+  });
+
+  // ---------- Aantal in de winkelwagen ----------
+  const counter = document.querySelector<HTMLElement>('[data-cart-count]');
+  const cartIcon = document.querySelector<HTMLElement>('[data-cart-icon]');
+
+  // Rondje met het aantal artikelen op het tasje
+  function setCount(count: number) {
+    if (!counter) return;
+    counter.textContent = count > 99 ? '99+' : String(count);
+    counter.hidden = count === 0;
+    cartIcon?.setAttribute('aria-label', count > 0 ? `Winkelwagen, ${count} artikelen` : 'Winkelwagen');
+  }
+
+  async function showCartCount() {
+    const cartId = localStorage.getItem('cartId');
+    if (!cartId) return;
+
+    try {
+      const cart = await getCart(cartId);
+      setCount(cart?.totalQuantity ?? 0);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  // Na een wijziging: het aantal zit vaak al in het event (geen extra verzoek nodig).
+  // Bij 'added' wipt het tasje even, zodat je ziet dat het product erin zit.
+  document.addEventListener('cart:updated', (event) => {
+    const detail = (event as CustomEvent).detail ?? {};
+    if (typeof detail.count === 'number') setCount(detail.count);
+    else showCartCount();
+
+    if (detail.added && cartIcon) {
+      cartIcon.classList.remove('is-bumping');
+      void cartIcon.offsetWidth; // animatie opnieuw starten
+      cartIcon.classList.add('is-bumping');
+    }
+  });
+
+  showCartCount();
+</script>
+
 <style>
-  header {
-    background-color: var(--color-main);
+  .site-header {
     position: sticky;
     top: 0;
     z-index: var(--z-header);
-    padding-inline: var(--space-4);
-    font-family: var(--font-primary);
+    background-color: var(--color-white);
+    border-bottom: 1px solid var(--color-line);
   }
 
-  nav {
+  /* ---------- Bovenste rij: [menu] logo [iconen] ---------- */
+  .bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas: "hamburger logo icons";
     align-items: center;
-    padding-block: var(--space-4);
-    position: relative;
+    height: 62px;
+    padding-inline: 20px;
   }
 
-  .nav-mobile {
-    grid-area: hamburger;
-    justify-self: start;
+  .bar-start {
+    display: flex;
+    align-items: center;
   }
 
   .logo-link {
-    grid-area: logo;
     justify-self: center;
+    display: block;
   }
 
   .logo {
-    width: clamp(100px, 40vw, 230px);
+    display: block;
+    width: 103px;
     height: auto;
   }
 
-  .nav-icons {
-    grid-area: icons;
-    font-size: var(--font-size-heading-s);
-    color: var(--color-title);
-    cursor: pointer;
+  .menu-toggle,
+  .menu-close {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    justify-self: end;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-left: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 
-  .extra-link {
+  .back-link {
+    display: none;
+  }
+
+  /* ---------- Iconen ---------- */
+  .nav-icons {
+    justify-self: end;
     display: flex;
     align-items: center;
-    color: inherit;
+    gap: 14px;
+  }
+
+  .icon-link {
+    position: relative;
+    display: flex;
+    align-items: center;
     text-decoration: none;
   }
 
-  /* Desktop-navigatie: verborgen op mobiel, de mobiele versie zit in .nav-mobile */
-  .nav-list-desktop {
+  .icon-link img {
+    width: 18px;
+    height: 18px;
+  }
+
+  .account-link,
+  .wishlist-link {
     display: none;
-    list-style: none;
-    font-size: var(--font-size-heading-xs);
   }
 
-  .nav-list-mobile {
-    list-style: none;
+  /* Aantal: klein navy rondje rechtsboven op het tasje */
+  .cart-count {
+    position: absolute;
+    top: -7px;
+    right: -8px;
+    box-sizing: border-box;
+    min-width: 16px;
+    height: 16px;
+    padding-inline: 4px;
+    border-radius: 8px;
+    box-shadow: 0 0 0 2px var(--color-white);
+    background-color: var(--color-navy-900);
+    font-family: var(--font-label);
+    font-size: 9.5px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--color-white);
   }
 
-  /* Alleen tonen zodra <details> open staat; anders wint een gewone author-regel
-     hier altijd van de UA-regel die de inhoud verbergt, ongeacht specificiteit. */
-  .nav-mobile[open] .nav-list-mobile {
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    inset: 0;
-    height: 100vh;
-    background-color: var(--color-white);
-    padding: var(--space-16) var(--space-4) var(--space-4) var(--space-4);
-    gap: var(--space-4);
-    overflow-y: auto;
-    z-index: 150;
+  .cart-count[hidden] {
+    display: none;
   }
 
-  .nav-mobile[open] .nav-list-mobile .nav-link {
-    font-size: var(--font-size-heading-m);
+  /* Tasje wipt en het rondje springt op als er iets bij komt */
+  .cart-link.is-bumping img {
+    animation: bag-bump 0.5s ease;
   }
 
-  @media (min-width: 800px) {
-    .nav-mobile {
+  .cart-link.is-bumping .cart-count {
+    animation: count-pop 0.45s ease 0.1s;
+  }
+
+  @keyframes bag-bump {
+    0%, 100% { transform: none; }
+    30% { transform: translateY(-3px) scale(1.15); }
+    60% { transform: translateY(0) scale(0.95); }
+  }
+
+  @keyframes count-pop {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+  }
+
+  /* ---------- Product- en winkelwagenpagina op mobiel ---------- */
+  @media (max-width: 767px) {
+    .site-header--back .back-link {
+      display: flex;
+    }
+
+    .site-header--back .menu-toggle {
       display: none;
     }
 
-    nav {
-      grid-template-areas: "logo navlist icons";
+    .site-header--product .search-link {
+      display: none;
     }
 
-    .logo-link {
-      justify-self: start;
-    }
-
-    .logo {
-      width: clamp(120px, 8vw, 160px);
-    }
-
-    .nav-list-desktop {
-      grid-area: navlist;
+    .site-header--product .wishlist-link {
       display: flex;
-      flex-direction: row;
-      gap: var(--space-4);
     }
   }
 
-  .hamburger {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    cursor: pointer;
-    list-style: none;
-    position: relative;
-    z-index: 200;
-  }
-
-  .hamburger::-webkit-details-marker {
+  /* ---------- Onderste rij: menu (alleen desktop) ---------- */
+  .nav-desktop {
     display: none;
   }
 
-  .bar {
-    display: block;
-    width: 22px;
-    height: 2px;
-    background-color: var(--color-title);
-    transition: transform 0.25s ease, opacity 0.25s ease;
-    transform-origin: center;
+  .nav-link {
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-medium);
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-grey-900);
   }
 
-  .nav-link {
-    color: var(--color-title);
-    text-decoration: none;
-    font-weight: var(--font-weight-medium);
+  .nav-link.muted {
+    color: var(--color-grey-500);
   }
 
   .nav-link:hover,
-  .nav-link.active {
+  .nav-link[aria-current='page'] {
+    color: var(--color-navy-900);
     text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @media (min-width: 768px) {
     .bar {
-      transition: none;
+      padding-inline: var(--page-gutter);
+    }
+
+    .menu-toggle {
+      margin-left: -10px;
     }
   }
 
-  details[open] .bar:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-  details[open] .bar:nth-child(2) { opacity: 0; transform: scaleX(0); }
-  details[open] .bar:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+  @media (min-width: 1024px) {
+    .bar {
+      height: 72px;
+    }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    .logo {
+      width: 141px;
+    }
+
+    .nav-icons {
+      gap: 22px;
+    }
+
+    .icon-link img {
+      width: 20px;
+      height: 20px;
+    }
+
+    .account-link,
+    .wishlist-link {
+      display: flex;
+    }
+
+    .nav-desktop {
+      display: block;
+      border-top: 1px solid var(--color-line);
+    }
+
+    .nav-desktop ul {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(24px, 3vw, 44px);
+      height: 48px;
+      padding-inline: var(--page-gutter);
+      list-style: none;
+    }
+  }
+
+  /* ---------- Mobiel menu ---------- */
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: var(--color-white);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .menu::backdrop {
+    background: transparent;
+  }
+
+  .menu[open] {
+    animation: menu-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .menu.is-closing {
+    animation: menu-out 0.28s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  }
+
+  @keyframes menu-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes menu-out {
+    from { transform: translateY(0); }
+    to { transform: translateY(100%); }
+  }
+
+  /* Pagina erachter niet laten scrollen */
+  :global(html:has(dialog.menu[open])) {
+    overflow: hidden;
+  }
+
+  .menu-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    height: 62px;
+    padding-inline: 20px;
+  }
+
+  .icon-close {
+    position: relative;
+    width: 18px;
+    height: 18px;
+  }
+
+  .icon-close::before,
+  .icon-close::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 22px;
+    height: 1.5px;
+    background-color: var(--color-navy-900);
+  }
+
+  .icon-close::before { transform: rotate(45deg); }
+  .icon-close::after { transform: rotate(-45deg); }
+
+  .menu-body {
+    padding: 40px 28px 48px;
+  }
+
+  .menu-main,
+  .menu-service {
+    display: grid;
+    list-style: none;
+  }
+
+  .menu-main {
+    gap: 22px;
+  }
+
+  .menu-service {
+    gap: 16px;
+    margin-top: 56px;
+  }
+
+  .menu a {
+    text-decoration: none;
+    color: var(--color-grey-900);
+  }
+
+  .menu-main a {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .menu-service a {
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--color-grey-700);
+  }
+
+  .menu-body a[aria-current='page'] {
+    color: var(--color-navy-900);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .menu-body a:hover {
+    color: var(--color-navy-900);
+  }
+
+  /* Links komen kort na elkaar in beeld */
+  .menu[open] li {
+    animation: item-in 0.4s ease both;
+    animation-delay: calc(120ms + var(--i) * 30ms);
+  }
+
+  @keyframes item-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu[open],
+    .menu[open] li,
+    .cart-link.is-bumping img,
+    .cart-link.is-bumping .cart-count {
+      animation: none;
+    }
+  }
 </style>

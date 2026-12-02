@@ -1,0 +1,122 @@
+---
+/**
+ * 404: pagina niet gevonden. Rustig, in de huisstijl, met een zoekveld
+ * en de categorieën zodat je meteen verder kunt.
+ */
+import Layout from '../layouts/layout.astro';
+import Button from '../components/atoms/Button.astro';
+import SearchForm from '../components/molecules/SearchForm.astro';
+import { categories, collectionUrl } from '../lib/navigation.js';
+---
+
+<Layout title="Pagina niet gevonden | Aerocrew">
+  <section class="not-found">
+    <p class="code label">Fout 404 · Gate niet gevonden</p>
+    <h1 class="title">Deze pagina is al vertrokken</h1>
+    <p class="text">
+      De pagina die je zoekt bestaat niet (meer) of is verplaatst.
+      Zoek een product, of ga verder vanaf de homepage.
+    </p>
+
+    <div class="search">
+      <SearchForm id="not-found-search" />
+    </div>
+
+    <div class="actions">
+      <Button href="/">Naar de homepage</Button>
+      <Button href="/products" variant="secondary">Alle producten</Button>
+    </div>
+
+    <nav class="categories" aria-label="Categorieën">
+      <ul>
+        {Object.values(categories).map((category) => (
+          <li><a href={collectionUrl(category.handle)}>{category.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </section>
+</Layout>
+
+<style>
+  .not-found {
+    max-width: 600px;
+    margin-inline: auto;
+    padding: 64px 20px 72px;
+    text-align: center;
+  }
+
+  .code {
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--color-line-dashed);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--color-blue-500);
+  }
+
+  .title {
+    margin-top: 28px;
+    font-weight: var(--font-weight-bold);
+    font-size: 30px;
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .text {
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--color-grey-700);
+  }
+
+  .search {
+    margin-top: 32px;
+    text-align: left;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .categories ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 24px;
+    margin-top: 40px;
+    list-style: none;
+  }
+
+  .categories a {
+    font-size: 13px;
+    color: var(--color-grey-500);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .categories a:hover {
+    color: var(--color-navy-900);
+  }
+
+  @media (min-width: 768px) {
+    .not-found {
+      padding-block: 112px 120px;
+    }
+
+    .code {
+      font-size: 11px;
+    }
+
+    .title {
+      font-size: 46px;
+    }
+
+    .text {
+      font-size: 16px;
+    }
+  }
+</style>

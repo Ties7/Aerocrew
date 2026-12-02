@@ -1,0 +1,61 @@
+---
+/**
+ * Grijs afbeeldingsvlak met stippelrand en icoon, zoals de
+ * 'image-slot' placeholders in Figma. Vult de ouder volledig;
+ * de ouder bepaalt dus de maat.
+ */
+interface Props {
+  label?: string;
+  tone?: 'light' | 'dark';
+}
+
+const { label, tone = 'light' } = Astro.props;
+---
+
+<div class={`placeholder placeholder--${tone}`} role="img" aria-label={label ?? 'Afbeelding volgt'}>
+  <img class="placeholder-icon" src="/icons/image-placeholder.svg" width="28" height="28" alt="" />
+  {label && <span class="placeholder-label">{label}</span>}
+</div>
+
+<style>
+  .placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background-color: rgba(127, 127, 127, 0.08);
+  }
+
+  .placeholder--light {
+    background-color: var(--color-surface-image);
+    background-image: linear-gradient(rgba(127, 127, 127, 0.08), rgba(127, 127, 127, 0.08));
+  }
+
+  /* Gestippelde rand op 35% zichtbaarheid, zoals in het ontwerp */
+  .placeholder::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--color-black);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .placeholder-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .placeholder-label {
+    font-family: var(--font-label);
+    font-size: 12.3px;
+    line-height: 16.9px;
+    letter-spacing: 0.01em;
+    color: var(--color-black);
+    opacity: 0.75;
+    text-align: center;
+  }
+</style>

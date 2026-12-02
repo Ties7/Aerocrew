@@ -1,0 +1,105 @@
+---
+/**
+ * Knop uit het Figma-design (component 'KNOPPEN').
+ * - variant 'primary': navy vlak met witte tekst
+ * - variant 'secondary': witte knop met dunne navy rand
+ * Met `href` wordt het een link, anders een <button>.
+ */
+interface Props {
+  href?: string;
+  variant?: 'primary' | 'secondary';
+  type?: 'button' | 'submit';
+  fullWidth?: boolean;
+  /** 'large': de grote 'In winkelwagen'-knop op de productpagina */
+  size?: 'default' | 'large';
+  class?: string;
+  [key: string]: unknown;
+}
+
+const {
+  href,
+  variant = 'primary',
+  type = 'button',
+  fullWidth = false,
+  size = 'default',
+  class: className = '',
+  ...rest
+} = Astro.props;
+
+const classes = ['button', `button--${variant}`, fullWidth && 'button--full', size === 'large' && 'button--large', className]
+  .filter(Boolean)
+  .join(' ');
+---
+
+{href ? (
+  <a href={href} class={classes} {...rest}><slot /></a>
+) : (
+  <button type={type} class={classes} {...rest}><slot /></button>
+)}
+
+<style>
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    padding-inline: 34px;
+    border: 1px solid transparent;
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--text-button);
+    line-height: 1;
+    letter-spacing: var(--tracking-button);
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .button--primary {
+    background-color: var(--color-navy-900);
+    color: var(--color-white);
+  }
+
+  .button--primary:hover {
+    background-color: var(--color-navy-700);
+    color: var(--color-white);
+  }
+
+  .button--secondary {
+    background-color: var(--color-white);
+    border-color: var(--color-line-button);
+    color: var(--color-navy-900);
+  }
+
+  .button--secondary:hover {
+    border-color: var(--color-navy-900);
+    color: var(--color-navy-900);
+  }
+
+  .button--full {
+    width: 100%;
+  }
+
+  .button--large {
+    height: 57px;
+    font-size: 13px;
+  }
+
+  .button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 767px) {
+    .button {
+      height: 46px;
+    }
+
+    .button--large {
+      height: 50px;
+      font-size: 12px;
+    }
+  }
+</style>

@@ -1,8 +1,126 @@
 ---
 import Layout from '../layouts/layout.astro';
+import Hero from '../components/organisms/Hero.astro';
+import UspBar from '../components/organisms/UspBar.astro';
+import FeatureBanner from '../components/organisms/FeatureBanner.astro';
+import SectionHeader from '../components/molecules/SectionHeader.astro';
+import CategoryCard from '../components/molecules/CategoryCard.astro';
+import ProductCard from '../components/molecules/ProductCard.astro';
+import { getBestsellers } from '../lib/shopify.js';
+import { categories as cat, collectionUrl } from '../lib/navigation.js';
+
+const categories = [
+  { title: 'Hoodies & sweaters', href: collectionUrl(cat.hoodies.handle), placeholderLabel: 'Hoodies' },
+  { title: "Polo's & shirts", href: collectionUrl(cat.polos.handle), placeholderLabel: "Polo's & shirts" },
+  { title: 'Caps & accessoires', href: collectionUrl(cat.caps.handle), placeholderLabel: 'Caps & accessoires' },
+];
+
+let bestsellers: any[] = [];
+try {
+  bestsellers = await getBestsellers(4);
+} catch (error) {
+  console.error(error);
+}
 ---
-<Layout title="Merknaam — Webshop">
-  <h1>Merknaam</h1>
-  <p>Welkom bij onze webshop.</p>
-  <a href="/products">Bekijk de collectie</a>
+
+<Layout title="Aerocrew — Kleding voor luchtvaartliefhebbers">
+  <Hero />
+  <UspBar />
+
+  <section class="home-section container" aria-labelledby="categories-title">
+    <SectionHeader
+      id="categories-title"
+      title="Categorieën"
+      linkHref="/products"
+      linkLabel="Alles bekijken"
+      hideLinkOnMobile
+    />
+    <ul class="category-grid">
+      {categories.map((category) => (
+        <li><CategoryCard {...category} /></li>
+      ))}
+    </ul>
+  </section>
+
+  {bestsellers.length > 0 && (
+    <section class="home-section home-section--last container" aria-labelledby="bestsellers-title">
+      <SectionHeader
+        id="bestsellers-title"
+        title="Bestsellers"
+        linkHref="/products"
+        linkLabel="Alle producten"
+        linkLabelMobile="Alles"
+      />
+      <ul class="product-grid">
+        {bestsellers.map((product) => (
+          <li><ProductCard product={product} showCode /></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <FeatureBanner
+    eyebrow="Manifest / 02"
+    title="Elke drop krijgt een<br />vluchtnummer"
+    text="We maken kleine series. Zodra een nummer uit de lucht is, komt het niet terug. Wat overblijft is een kast vol stukken die iets betekenen."
+    textMobile="We maken kleine series. Zodra een nummer uit de lucht is, komt het niet terug."
+    linkHref="/over"
+    linkLabel="Over Aerocrew"
+  />
 </Layout>
+
+<style>
+  .home-section {
+    padding-top: var(--section-gap);
+  }
+
+  /* Ruimte tussen de laatste sectie en de navy banner */
+  .home-section--last {
+    padding-bottom: 48px;
+  }
+
+  .category-grid,
+  .product-grid {
+    display: grid;
+    list-style: none;
+  }
+
+  .category-grid {
+    gap: 12px;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 12px;
+  }
+
+  /* Ontwerp: 36px tussen de USP-balk en Categorieën, 44px boven Bestsellers */
+  .home-section + .home-section {
+    padding-top: 44px;
+  }
+
+  @media (min-width: 768px) {
+    .category-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .product-grid {
+      gap: 24px;
+    }
+
+    .home-section + .home-section {
+      padding-top: 88px;
+    }
+
+    .home-section--last {
+      padding-bottom: 96px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .product-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>

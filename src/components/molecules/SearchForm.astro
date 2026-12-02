@@ -1,0 +1,94 @@
+---
+/**
+ * Zoekveld met knop. Stuurt naar /zoeken?q=…, dus het werkt ook zonder JavaScript.
+ */
+interface Props {
+  value?: string;
+  autofocus?: boolean;
+  id?: string;
+}
+
+const { value = '', autofocus = false, id = 'search-input' } = Astro.props;
+---
+
+<form class="search-form" action="/zoeken" method="get" role="search" data-search-form>
+  <label class="visually-hidden" for={id}>Zoek naar producten</label>
+  <img class="search-icon" src="/icons/search.svg" width="18" height="18" alt="" />
+  <input
+    class="search-input"
+    id={id}
+    type="search"
+    name="q"
+    value={value}
+    placeholder="Zoek op hoodie, cap, kleur…"
+    autocomplete="off"
+    enterkeyhint="search"
+    autofocus={autofocus}
+    data-search-input
+  />
+  <button type="submit" class="search-button">Zoeken</button>
+</form>
+
+<style>
+  .search-form {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .search-input {
+    height: 52px;
+    padding: 0 16px 0 46px;
+    border: 1px solid var(--color-line-input);
+    border-right: 0;
+    border-radius: 0;
+    background-color: var(--color-white);
+    font: inherit;
+    font-size: 15px;
+    color: var(--color-grey-900);
+    appearance: none;
+  }
+
+  .search-input::placeholder {
+    color: var(--color-grey-500);
+  }
+
+  .search-input:focus {
+    border-color: var(--color-navy-900);
+    outline: none;
+  }
+
+  .search-input:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .search-button {
+    height: 52px;
+    padding-inline: 24px;
+    border: 1px solid var(--color-navy-900);
+    background-color: var(--color-navy-900);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-white);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .search-button:hover {
+    background-color: var(--color-navy-700);
+  }
+</style>

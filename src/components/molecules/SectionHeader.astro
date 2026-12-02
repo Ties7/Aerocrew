@@ -1,0 +1,66 @@
+---
+/**
+ * Sectiekop uit Figma (component 'SECTIEKOP'): titel links,
+ * optionele tekstlink rechts (bv. 'Alles bekijken').
+ * `linkLabelMobile` toont op mobiel een kortere tekst (bv. 'Alles').
+ */
+interface Props {
+  title: string;
+  id?: string;
+  linkHref?: string;
+  linkLabel?: string;
+  linkLabelMobile?: string;
+  hideLinkOnMobile?: boolean;
+}
+
+const { title, id, linkHref, linkLabel, linkLabelMobile, hideLinkOnMobile = false } = Astro.props;
+---
+
+<div class="section-header">
+  <h2 class="section-title" id={id}>{title}</h2>
+  {linkHref && linkLabel && (
+    <a href={linkHref} class:list={['text-link', { 'only-desktop': hideLinkOnMobile }]}>
+      {linkLabelMobile ? (
+        <>
+          <span class="only-desktop">{linkLabel}</span>
+          <span class="only-mobile">{linkLabelMobile}</span>
+        </>
+      ) : (
+        linkLabel
+      )}
+    </a>
+  )}
+</div>
+
+<style>
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-section-title);
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .text-link {
+    padding-bottom: 4px;
+  }
+
+  @media (min-width: 768px) {
+    .section-header {
+      margin-bottom: 32px;
+    }
+
+    .text-link {
+      padding-bottom: 6px;
+    }
+  }
+</style>

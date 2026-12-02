@@ -1,0 +1,69 @@
+---
+/**
+ * Kruimelpad, bv. 'Home / Hoodies & sweaters'.
+ * Het laatste item is de huidige pagina en is geen link.
+ */
+interface Props {
+  items: { label: string; href?: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumb" aria-label="Kruimelpad">
+  <ol>
+    {items.map((item, index) => {
+      const isLast = index === items.length - 1;
+      return (
+        <li>
+          {isLast || !item.href ? (
+            <span aria-current={isLast ? 'page' : undefined}>{item.label}</span>
+          ) : (
+            <a href={item.href}>{item.label}</a>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    color: var(--color-grey-500);
+  }
+
+  li + li::before {
+    content: '/';
+    margin-inline: 0.5em;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--color-navy-900);
+    text-decoration: underline;
+  }
+
+  [aria-current='page'] {
+    color: var(--color-grey-900);
+  }
+
+  @media (min-width: 768px) {
+    ol {
+      font-size: 12px;
+    }
+
+    li + li::before {
+      margin-inline: 0.75em;
+    }
+  }
+</style>

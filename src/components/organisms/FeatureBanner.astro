@@ -1,0 +1,144 @@
+---
+/**
+ * Navy banner met verhaal links en beeld rechts ('Manifest' op de homepage).
+ * Op mobiel valt het beeld weg en is `textMobile` de (kortere) tekst.
+ */
+import ImagePlaceholder from '../atoms/ImagePlaceholder.astro';
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  text: string;
+  textMobile?: string;
+  linkHref: string;
+  linkLabel: string;
+  image?: string;
+  imagePlaceholder?: string;
+}
+
+const { eyebrow, title, text, textMobile, linkHref, linkLabel, image, imagePlaceholder = 'Editorial beeld' } = Astro.props;
+---
+
+<section class="feature" aria-labelledby="feature-title">
+  <div class="feature-content">
+    <p class="feature-eyebrow label">{eyebrow}</p>
+    <h2 class="feature-title" id="feature-title" set:html={title} />
+    {textMobile ? (
+      <>
+        <p class="feature-text only-desktop">{text}</p>
+        <p class="feature-text only-mobile">{textMobile}</p>
+      </>
+    ) : (
+      <p class="feature-text">{text}</p>
+    )}
+    <a href={linkHref} class="feature-link">{linkLabel}</a>
+  </div>
+
+  <div class="feature-media only-desktop">
+    {image ? <img src={image} alt="" loading="lazy" /> : <ImagePlaceholder label={imagePlaceholder} tone="dark" />}
+  </div>
+</section>
+
+<style>
+  .feature {
+    display: grid;
+    background-color: var(--color-navy-900);
+    color: var(--color-white);
+  }
+
+  .feature-content {
+    padding: 44px 20px;
+  }
+
+  .feature-eyebrow {
+    color: var(--color-blue-300);
+    letter-spacing: 0.2em;
+  }
+
+  .feature-title {
+    margin-top: 10px;
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-feature-title);
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--color-white);
+    text-wrap: initial;
+  }
+
+  .feature-text {
+    margin-top: 13px;
+    max-width: 440px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--color-blue-100);
+  }
+
+  .feature-link {
+    display: inline-block;
+    margin-top: 19px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--color-blue-300);
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--text-link);
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-white);
+  }
+
+  .feature-link:hover {
+    color: var(--color-white);
+    border-color: var(--color-white);
+  }
+
+  /* Het beeld vult de rechterkolom; de hoogte komt van de banner zelf */
+  .feature-media {
+    position: relative;
+    min-width: 0;
+  }
+
+  .feature-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (min-width: 768px) {
+    /* minmax(0, 1fr): anders duwt het beeld (vaste verhouding) de kolom breder dan het scherm */
+    .feature {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      /* 480px hoog bij 1440px breed, zoals in het ontwerp */
+      min-height: min(calc(100vw * 480 / 1440), 480px);
+    }
+
+    .feature-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 64px;
+    }
+
+    .feature-eyebrow {
+      letter-spacing: 0.22em;
+    }
+
+    .feature-title {
+      margin-top: 15px;
+      line-height: 1.08;
+    }
+
+    .feature-text {
+      margin-top: 18px;
+      font-size: 16px;
+    }
+
+    .feature-link {
+      margin-top: 34px;
+      padding-bottom: 6px;
+    }
+  }
+</style>

@@ -1,0 +1,99 @@
+---
+/**
+ * Inloggen of account aanmaken. Het e-mailadres en de inlogcode vraagt
+ * Shopify op een eigen, beveiligd scherm; hier staat alleen de uitleg en de knop.
+ * ?next=/cart stuurt je na het inloggen terug naar die pagina.
+ */
+import Layout from '../../layouts/layout.astro';
+import PageHeader from '../../components/molecules/PageHeader.astro';
+import AuthPanel from '../../components/organisms/AuthPanel.astro';
+import AccountBenefits from '../../components/molecules/AccountBenefits.astro';
+import Button from '../../components/atoms/Button.astro';
+---
+
+<Layout title="Inloggen | Aerocrew">
+  <script is:inline>
+    // Al ingelogd? Meteen door naar je account
+    try {
+      var saved = JSON.parse(localStorage.getItem('customerToken') || 'null');
+      if (saved && saved.accessToken && (saved.refreshToken || new Date(saved.expiresAt) > new Date())) {
+        location.replace('/account');
+      }
+    } catch (e) {}
+  </script>
+
+  <PageHeader title="Mijn account" breadcrumb={[{ label: 'Home', href: '/' }, { label: 'Inloggen' }]} />
+
+  <AuthPanel
+    title="Inloggen of account aanmaken"
+    intro="Vul op de volgende stap je e-mailadres in. Je krijgt een code van 6 cijfers per mail, een wachtwoord heb je niet nodig. Nog geen account? Dan maken we er meteen een voor je aan."
+    asideLabel="Waarom een account"
+  >
+    <div class="login" data-login>
+      <p data-form-message role="alert" hidden></p>
+      <Button type="button" size="large" fullWidth data-login-button>Doorgaan met e-mail</Button>
+      <p class="secure">
+        <img src="/icons/lock.svg" width="14" height="14" alt="" />
+        Je logt veilig in via Shopify
+      </p>
+    </div>
+
+    <Fragment slot="aside">
+      <h3>Alles op één plek</h3>
+      <AccountBenefits />
+    </Fragment>
+  </AuthPanel>
+</Layout>
+
+<script>
+  import { login, isConfigured } from '../../lib/customer.js';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-login-button]')!;
+  const message = document.querySelector<HTMLElement>('[data-login] [data-form-message]')!;
+
+  const showError = (text: string) => {
+    message.textContent = text;
+    message.dataset.type = 'error';
+    message.hidden = false;
+  };
+
+  if (!isConfigured) {
+    button.disabled = true;
+    showError('Inloggen is op dit moment niet beschikbaar.');
+  }
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    const next = new URLSearchParams(location.search).get('next') ?? '/account';
+    try {
+      await login(next.startsWith('/') ? next : '/account');
+    } catch (error) {
+      console.error(error);
+      showError(error instanceof Error ? error.message : 'Er ging iets mis, probeer het opnieuw.');
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  });
+</script>
+
+<style>
+  .login {
+    display: grid;
+    gap: 16px;
+    margin-top: 28px;
+  }
+
+  .secure {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--color-grey-500);
+  }
+
+  .secure img {
+    opacity: 0.6;
+  }
+</style>

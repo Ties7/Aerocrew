@@ -1,24 +1,45 @@
 ---
 import '../styles/stylesheet.css';
+import AnnouncementBar from '../components/organisms/AnnouncementBar.astro';
 import Header from '../components/organisms/Header.astro';
-const { title } = Astro.props;
+import Footer from '../components/organisms/Footer.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** 'product' / 'cart': mobiele kop met terugpijl en zonder aankondigingsbalk */
+  headerVariant?: 'default' | 'product' | 'cart';
+  footerVariant?: 'default' | 'minimal';
+  backHref?: string;
+}
+
+const {
+  title,
+  description = 'Aerocrew: kleding voor luchtvaartliefhebbers. Zware katoen, ingetogen luchtvaartdetails.',
+  headerVariant = 'default',
+  backHref,
+  footerVariant = 'default',
+} = Astro.props;
 ---
 <html lang="nl">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width" />
+    <link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="generator" content={Astro.generator} />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-    />
     <title>{title}</title>
   </head>
   <body>
-    <Header />
-    <main>
+    <a href="#main" class="skip-link">Naar de inhoud</a>
+    <div class:list={{ 'only-desktop': headerVariant !== 'default' }}>
+      <AnnouncementBar />
+    </div>
+    <Header variant={headerVariant} backHref={backHref} />
+    <main id="main">
       <slot />
     </main>
+    <Footer variant={footerVariant} />
   </body>
 </html>

@@ -1,0 +1,99 @@
+---
+/**
+ * Kleurkeuze op de productpagina: grote kleurbolletjes met een ring
+ * om de gekozen kleur. Onder water radioknoppen, dus toetsenbord werkt vanzelf.
+ */
+import { isLightColor } from '../../lib/product.js';
+
+interface Props {
+  name: string;
+  colors: { name: string; hex: string }[];
+  selected?: string;
+}
+
+const { name, colors, selected } = Astro.props;
+---
+
+<div class="color-picker">
+  {colors.map((color) => (
+    <label class="color" title={color.name}>
+      <input
+        class="color-input"
+        type="radio"
+        name={name}
+        value={color.name}
+        checked={color.name === selected}
+        data-option={name}
+      />
+      <span
+        class:list={['color-dot', { 'color-dot--light': isLightColor(color.hex) }]}
+        style={`--swatch: ${color.hex}`}
+      ></span>
+      <span class="visually-hidden">{color.name}</span>
+    </label>
+  ))}
+</div>
+
+<style>
+  .color-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .color {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+
+  .color-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .color-dot {
+    position: relative;
+    display: block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--swatch);
+  }
+
+  .color-dot--light {
+    box-shadow: inset 0 0 0 1px var(--color-line-input);
+  }
+
+  /* Ring om de gekozen kleur, 3px eromheen */
+  .color-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    transition: border-color 0.15s ease;
+  }
+
+  .color:hover .color-dot::after {
+    border-color: var(--color-line-input);
+  }
+
+  .color-input:checked + .color-dot::after {
+    border-color: var(--color-navy-900);
+  }
+
+  .color-input:focus-visible + .color-dot {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 5px;
+  }
+
+  @media (min-width: 768px) {
+    .color-dot {
+      width: 34px;
+      height: 34px;
+    }
+  }
+</style>

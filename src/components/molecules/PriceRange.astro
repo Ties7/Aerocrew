@@ -1,0 +1,109 @@
+---
+/**
+ * Prijsfilter met twee schuifknoppen (minimum en maximum),
+ * zoals 'PRIJS' in het productoverzicht. Bedragen in hele euro's.
+ * Het gedrag (balk tussen de knoppen, tekst bijwerken) zit in ProductListing.
+ */
+interface Props {
+  min: number;
+  max: number;
+  currency?: string;
+}
+
+const { min, max } = Astro.props;
+---
+
+<div class="price-range" data-price-range style={`--from: 0%; --to: 100%;`}>
+  <div class="price-track" aria-hidden="true"></div>
+  <label class="visually-hidden" for="price-min">Minimumprijs</label>
+  <input id="price-min" class="price-input" type="range" name="priceMin" min={min} max={max} step="1" value={min} />
+  <label class="visually-hidden" for="price-max">Maximumprijs</label>
+  <input id="price-max" class="price-input" type="range" name="priceMax" min={min} max={max} step="1" value={max} />
+</div>
+<p class="price-output label" data-price-output>€ {min} — € {max}</p>
+
+<style>
+  .price-range {
+    position: relative;
+    height: 10px;
+    margin-inline: 5px;
+  }
+
+  /* Lichtblauwe balk, met navy tussen de twee knoppen */
+  .price-track {
+    position: absolute;
+    left: -5px;
+    right: -5px;
+    top: 4px;
+    height: 2px;
+    background: linear-gradient(
+      to right,
+      var(--color-blue-100) var(--from),
+      var(--color-navy-900) var(--from),
+      var(--color-navy-900) var(--to),
+      var(--color-blue-100) var(--to)
+    );
+  }
+
+  .price-input {
+    position: absolute;
+    inset: 0 -5px;
+    width: calc(100% + 10px);
+    height: 10px;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    pointer-events: none;
+  }
+
+  .price-input::-webkit-slider-runnable-track {
+    height: 10px;
+    background: transparent;
+  }
+
+  .price-input::-moz-range-track {
+    height: 10px;
+    background: transparent;
+  }
+
+  .price-input::-webkit-slider-thumb {
+    width: 10px;
+    height: 10px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-navy-900);
+    appearance: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .price-input::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-navy-900);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .price-input:focus-visible {
+    outline: none;
+  }
+
+  .price-input:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px var(--color-white), 0 0 0 5px var(--color-focus);
+  }
+
+  .price-input:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px var(--color-white), 0 0 0 5px var(--color-focus);
+  }
+
+  .price-output {
+    margin-top: 18px;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-grey-500);
+  }
+</style>

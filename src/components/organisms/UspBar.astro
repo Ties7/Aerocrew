@@ -1,0 +1,56 @@
+---
+/**
+ * Drie verkoopargumenten onder de hero, met verticale scheidingslijnen.
+ * Op mobiel een kortere tekst, gecentreerd.
+ */
+const usps = [
+  { long: 'Voor 22:00 besteld, morgen in huis', short: 'Morgen in huis' },
+  { long: '30 dagen ruilen, ook op sale', short: '30 dagen ruilen' },
+  { long: 'Geborduurd in eigen atelier', short: 'Eigen atelier' },
+];
+---
+
+<ul class="usp-bar" aria-label="Voordelen">
+  {usps.map((usp) => (
+    <li class="usp">
+      <span class="only-desktop">{usp.long}</span>
+      <span class="only-mobile">{usp.short}</span>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .usp-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    list-style: none;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .usp {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 47px;
+    padding-inline: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--color-grey-700);
+  }
+
+  .usp:not(:last-child) {
+    border-right: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 768px) {
+    .usp {
+      justify-content: flex-start;
+      height: 70px;
+      padding-inline: var(--page-gutter) var(--space-4);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-align: left;
+    }
+  }
+</style>

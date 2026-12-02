@@ -1,0 +1,95 @@
+---
+/**
+ * Keuzeknopje uit Figma (component 'KIEZERS'), bv. een maat.
+ * Onder water een echte checkbox of radio, dus toetsenbord en
+ * screenreaders werken vanzelf. Geselecteerd = navy vlak.
+ */
+interface Props {
+  name: string;
+  value: string;
+  type?: 'checkbox' | 'radio';
+  checked?: boolean;
+  disabled?: boolean;
+  label?: string;
+  /** 'large': de grote maatknoppen op de productpagina (46px hoog, volle breedte) */
+  size?: 'default' | 'large';
+  [key: string]: unknown;
+}
+
+const { name, value, type = 'checkbox', checked = false, disabled = false, label = value, size = 'default', ...rest } = Astro.props;
+---
+
+<label class:list={['chip', `chip--${size}`]}>
+  <input class="chip-input" type={type} name={name} value={value} checked={checked} disabled={disabled} {...rest} />
+  <span class="chip-label">{label}</span>
+</label>
+
+<style>
+  .chip {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+
+  .chip-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .chip-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 33px;
+    padding: 6px 14px;
+    text-align: center;
+    border: 1px solid rgba(27, 58, 107, 0.22);
+    background-color: var(--color-white);
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--color-grey-700);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .chip:hover .chip-label {
+    border-color: var(--color-navy-900);
+  }
+
+  .chip-input:checked + .chip-label {
+    background-color: var(--color-navy-900);
+    border-color: var(--color-navy-900);
+    color: var(--color-white);
+  }
+
+  .chip-input:focus-visible + .chip-label {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Niet leverbaar: lichtblauw en doorgestreept, niet verborgen (zoals in Figma) */
+  .chip:has(.chip-input:disabled) {
+    cursor: not-allowed;
+  }
+
+  .chip-input:disabled + .chip-label,
+  .chip:hover .chip-input:disabled + .chip-label {
+    border-color: var(--color-line);
+    background-color: var(--color-white);
+    color: var(--color-blue-100);
+    text-decoration: line-through;
+  }
+
+  /* Grote variant: maatkeuze op de productpagina */
+  .chip--large {
+    display: flex;
+  }
+
+  .chip--large .chip-label {
+    width: 100%;
+    min-height: 46px;
+    font-size: 14px;
+  }
+</style>

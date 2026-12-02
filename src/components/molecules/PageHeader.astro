@@ -1,0 +1,62 @@
+---
+/**
+ * Kop van een pagina: kruimelpad (desktop), grote titel en optioneel
+ * iets rechts (slot 'aside'), met een lijn eronder. Zoals op de winkelwagen.
+ */
+import Breadcrumb from './Breadcrumb.astro';
+
+interface Props {
+  title: string;
+  breadcrumb?: { label: string; href?: string }[];
+}
+
+const { title, breadcrumb } = Astro.props;
+---
+
+<header class="page-header">
+  {breadcrumb && (
+    <div class="breadcrumb only-desktop">
+      <Breadcrumb items={breadcrumb} />
+    </div>
+  )}
+  <div class="title-row">
+    <h1 class="title"><slot name="title">{title}</slot></h1>
+    <slot name="aside" />
+  </div>
+</header>
+
+<style>
+  .page-header {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 25px 20px 19px;
+  }
+
+  .title {
+    font-weight: var(--font-weight-bold);
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  @media (min-width: 768px) {
+    .breadcrumb {
+      padding: 28px var(--page-gutter) 0;
+    }
+
+    .title-row {
+      padding: 25px var(--page-gutter) 39px;
+    }
+
+    .title {
+      font-size: 46px;
+    }
+  }
+</style>

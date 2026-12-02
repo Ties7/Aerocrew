@@ -1,0 +1,726 @@
+---
+/**
+ * Productoverzicht uit Figma ('Product overview'): kop met kruimelpad,
+ * filters (maat, kleur, prijs), sorteren, productraster en 'Meer laden'.
+ * Gebruikt door /products en door elke collectiepagina.
+ *
+ * Filteren, sorteren en 'Meer laden' gebeuren in de browser (zie <script>),
+ * op basis van data-attributen op elk product.
+ */
+import Breadcrumb from '../molecules/Breadcrumb.astro';
+import ProductCard from '../molecules/ProductCard.astro';
+import PriceRange from '../molecules/PriceRange.astro';
+import Chip from '../atoms/Chip.astro';
+import Button from '../atoms/Button.astro';
+import { getProductColors, getAllSizes, getAvailableSizes, sortSizes } from '../../lib/product.js';
+
+interface Props {
+  title: string;
+  description?: string;
+  descriptionMobile?: string;
+  products: any[];
+  pageSize?: number;
+}
+
+const { title, description, descriptionMobile, products, pageSize = 12 } = Astro.props;
+
+// ---------- Filteropties uit de producten halen ----------
+const allSizes = new Set<string>();
+const availableSizes = new Set<string>();
+const colorCounts = new Map<string, { name: string; hex: string; count: number }>();
+const prices: number[] = [];
+
+const items = products.map((product) => {
+  getAllSizes(product).forEach((s: string) => allSizes.add(s));
+  const inStock = getAvailableSizes(product);
+  inStock.forEach((s: string) => availableSizes.add(s));
+
+  const colors = getProductColors(product);
+  colors.forEach((c: { name: string; hex: string }) => {
+    const entry = colorCounts.get(c.name) ?? { ...c, count: 0 };
+    entry.count += 1;
+    colorCounts.set(c.name, entry);
+  });
+
+  const price = Number(product.priceRange.minVariantPrice.amount);
+  prices.push(price);
+
+  return {
+    product,
+    data: {
+      'data-sizes': inStock.join('|'),
+      'data-colors': colors.map((c: { name: string }) => c.name).join('|'),
+      'data-price': String(price),
+      'data-created': product.createdAt ?? '',
+      'data-title': product.title,
+    },
+  };
+});
+
+const sizes = sortSizes([...allSizes]);
+const colors = [...colorCounts.values()];
+const priceMin = prices.length ? Math.floor(Math.min(...prices)) : 0;
+const priceMax = prices.length ? Math.ceil(Math.max(...prices)) : 0;
+const showPrice = priceMax > priceMin;
+const hasFilters = sizes.length > 0 || colors.length > 0 || showPrice;
+
+const countLabel = (n: number) => `${n} ${n === 1 ? 'product' : 'producten'}`;
+
+const sortOptions = [
+  { value: 'newest', label: 'Nieuwste eerst' },
+  { value: 'price-asc', label: 'Prijs laag-hoog' },
+  { value: 'price-desc', label: 'Prijs hoog-laag' },
+  { value: 'title', label: 'Naam A-Z' },
+];
+---
+
+<div class="listing" data-listing data-page-size={pageSize}>
+  <!-- ---------- Kop ---------- -->
+  <header class="listing-header">
+    <div class="container listing-header-inner">
+      <div>
+        <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: title }]} />
+        <h1 class="listing-title">{title}</h1>
+        {description && (
+          descriptionMobile ? (
+            <>
+              <p class="listing-description only-desktop">{description}</p>
+              <p class="listing-description only-mobile">{descriptionMobile}</p>
+            </>
+          ) : (
+            <p class="listing-description">{description}</p>
+          )
+        )}
+      </div>
+      <p class="listing-count label only-desktop" data-count aria-live="polite">{countLabel(products.length)}</p>
+    </div>
+  </header>
+
+  <!-- ---------- Filterknoppen (alleen mobiel) ---------- -->
+  {hasFilters && (
+    <div class="filter-bar only-mobile">
+      <div class="container filter-bar-inner">
+        <button type="button" class="filter-bar-button is-primary" data-open-filters>Filter</button>
+        {sizes.length > 0 && <button type="button" class="filter-bar-button" data-open-filters="size">Maat</button>}
+        {colors.length > 0 && <button type="button" class="filter-bar-button" data-open-filters="color">Kleur</button>}
+        <button type="button" class="filter-bar-button" data-open-sort>Sorteren</button>
+      </div>
+    </div>
+  )}
+
+  <div class:list={['container', 'listing-body', { 'listing-body--no-filters': !hasFilters }]}>
+    <!-- ---------- Filters: zijkolom op desktop, uitschuifpaneel op mobiel ---------- -->
+    {hasFilters && (
+      <aside class="filters" id="filters" aria-label="Filters" data-filters>
+        <div class="filters-head only-mobile">
+          <p class="filters-title">Filters</p>
+          <button type="button" class="filters-close" data-close-filters aria-label="Filters sluiten"></button>
+        </div>
+
+        <form class="filters-form" data-filter-form>
+          {sizes.length > 0 && (
+            <fieldset class="filter-group" id="filter-size">
+              <legend class="filter-heading">Maat</legend>
+              <div class="filter-chips">
+                {sizes.map((size) => (
+                  <Chip name="size" value={size} disabled={!availableSizes.has(size)} />
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {colors.length > 0 && (
+            <fieldset class="filter-group" id="filter-color">
+              <legend class="filter-heading">Kleur</legend>
+              <ul class="filter-colors">
+                {colors.map((color) => (
+                  <li>
+                    <label class="color-option">
+                      <input type="checkbox" name="color" value={color.name} class="color-input" />
+                      <span class="color-dot" style={`--swatch: ${color.hex}`} aria-hidden="true"></span>
+                      <span>{color.name} ({color.count})</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
+
+          {showPrice && (
+            <fieldset class="filter-group">
+              <legend class="filter-heading">Prijs</legend>
+              <PriceRange min={priceMin} max={priceMax} />
+            </fieldset>
+          )}
+
+          <button type="reset" class="filters-reset" data-reset-filters>Filters wissen</button>
+        </form>
+
+        <div class="filters-foot only-mobile">
+          <Button fullWidth data-close-filters>
+            Toon&nbsp;<span data-count-number>{products.length}</span>&nbsp;resultaten
+          </Button>
+        </div>
+      </aside>
+    )}
+
+    <div class="listing-main">
+      <!-- ---------- Aantal + sorteren ---------- -->
+      <div class="listing-toolbar">
+        <p class="listing-count label only-mobile" data-count aria-live="polite">{countLabel(products.length)}</p>
+        <label class="sort label">
+          <span class="only-desktop">Sorteren:&nbsp;</span>
+          <span class="visually-hidden only-mobile">Sorteren</span>
+          <select class="sort-select" name="sort" data-sort>
+            {sortOptions.map((option) => <option value={option.value}>{option.label}</option>)}
+          </select>
+          <span class="sort-arrow" aria-hidden="true">▾</span>
+        </label>
+      </div>
+
+      <!-- ---------- Producten ---------- -->
+      {products.length > 0 ? (
+        <ul class="listing-grid" data-grid>
+          {items.map(({ product, data }) => (
+            <li class="listing-item" {...data}>
+              <ProductCard product={product} size="tall" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="listing-empty">Er staan nog geen producten in deze categorie.</p>
+      )}
+
+      <div class="listing-empty-filtered" data-empty hidden>
+        <p>Geen producten gevonden met deze filters.</p>
+        <Button variant="secondary" data-reset-filters>Filters wissen</Button>
+      </div>
+
+      <div class="listing-more" data-more-wrap hidden>
+        <Button variant="secondary" class="listing-more-button" data-more>Meer laden</Button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  type Item = HTMLLIElement & { dataset: DOMStringMap };
+
+  function initListing(root: HTMLElement) {
+    const grid = root.querySelector<HTMLUListElement>('[data-grid]');
+    if (!grid) return;
+
+    const form = root.querySelector<HTMLFormElement>('[data-filter-form]');
+    const sortSelect = root.querySelector<HTMLSelectElement>('[data-sort]');
+    const filters = root.querySelector<HTMLElement>('[data-filters]');
+    const moreWrap = root.querySelector<HTMLElement>('[data-more-wrap]');
+    const empty = root.querySelector<HTMLElement>('[data-empty]');
+    const priceRange = root.querySelector<HTMLElement>('[data-price-range]');
+    const priceOutput = root.querySelector<HTMLElement>('[data-price-output]');
+    const minInput = root.querySelector<HTMLInputElement>('input[name="priceMin"]');
+    const maxInput = root.querySelector<HTMLInputElement>('input[name="priceMax"]');
+
+    const items = [...grid.querySelectorAll<Item>('.listing-item')];
+    const pageSize = Number(root.dataset.pageSize) || 12;
+    let visibleLimit = pageSize;
+
+    const countLabel = (n: number) => `${n} ${n === 1 ? 'product' : 'producten'}`;
+
+    // ---------- Prijsschuif ----------
+    function updatePriceRange() {
+      if (!minInput || !maxInput || !priceRange) return;
+      let min = Number(minInput.value);
+      let max = Number(maxInput.value);
+      // Knoppen kunnen elkaar niet passeren
+      if (min > max) {
+        if (document.activeElement === minInput) minInput.value = String((min = max));
+        else maxInput.value = String((max = min));
+      }
+      const lo = Number(minInput.min);
+      const hi = Number(minInput.max);
+      priceRange.style.setProperty('--from', `${((min - lo) / (hi - lo)) * 100}%`);
+      priceRange.style.setProperty('--to', `${((max - lo) / (hi - lo)) * 100}%`);
+      if (priceOutput) priceOutput.textContent = `€ ${min} — € ${max}`;
+    }
+
+    // ---------- Filteren, sorteren en tonen ----------
+    function apply() {
+      const data = form ? new FormData(form) : new FormData();
+      const sizes = data.getAll('size') as string[];
+      const colors = data.getAll('color') as string[];
+      const min = minInput ? Number(minInput.value) : -Infinity;
+      const max = maxInput ? Number(maxInput.value) : Infinity;
+
+      const matches = items.filter((item) => {
+        const itemSizes = item.dataset.sizes ? item.dataset.sizes.split('|') : [];
+        const itemColors = item.dataset.colors ? item.dataset.colors.split('|') : [];
+        const price = Number(item.dataset.price);
+        if (sizes.length && !sizes.some((s) => itemSizes.includes(s))) return false;
+        if (colors.length && !colors.some((c) => itemColors.includes(c))) return false;
+        return price >= min && price <= max;
+      });
+
+      const sort = sortSelect?.value ?? 'newest';
+      const sorters: Record<string, (a: Item, b: Item) => number> = {
+        newest: (a, b) => (b.dataset.created ?? '').localeCompare(a.dataset.created ?? ''),
+        'price-asc': (a, b) => Number(a.dataset.price) - Number(b.dataset.price),
+        'price-desc': (a, b) => Number(b.dataset.price) - Number(a.dataset.price),
+        title: (a, b) => (a.dataset.title ?? '').localeCompare(b.dataset.title ?? '', 'nl'),
+      };
+      matches.sort(sorters[sort] ?? sorters.newest);
+
+      // Volgorde in de pagina aanpassen en alles buiten de selectie verbergen
+      items.forEach((item) => (item.hidden = true));
+      matches.forEach((item, index) => {
+        grid!.appendChild(item);
+        item.hidden = index >= visibleLimit;
+      });
+
+      root.querySelectorAll('[data-count]').forEach((el) => (el.textContent = countLabel(matches.length)));
+      root.querySelectorAll('[data-count-number]').forEach((el) => (el.textContent = String(matches.length)));
+      if (moreWrap) moreWrap.hidden = matches.length <= visibleLimit;
+      if (empty) empty.hidden = matches.length > 0;
+    }
+
+    form?.addEventListener('input', () => {
+      visibleLimit = pageSize;
+      updatePriceRange();
+      apply();
+    });
+
+    form?.addEventListener('reset', () => {
+      // Na de reset staan de velden pas in de volgende tick op hun beginwaarde
+      setTimeout(() => {
+        visibleLimit = pageSize;
+        updatePriceRange();
+        apply();
+      });
+    });
+
+    root.querySelectorAll('[data-reset-filters]').forEach((button) =>
+      button.addEventListener('click', () => form?.reset())
+    );
+
+    sortSelect?.addEventListener('change', apply);
+
+    root.querySelector('[data-more]')?.addEventListener('click', () => {
+      visibleLimit += pageSize;
+      apply();
+    });
+
+    // ---------- Mobiel filterpaneel ----------
+    function openFilters(section?: string) {
+      if (!filters) return;
+      filters.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      const target = section ? filters.querySelector(`#filter-${section}`) : null;
+      (target ?? filters).scrollIntoView({ block: 'start' });
+      filters.querySelector<HTMLElement>('[data-close-filters]')?.focus();
+    }
+
+    function closeFilters() {
+      if (!filters?.classList.contains('is-open')) return;
+      filters.classList.remove('is-open');
+      document.body.style.overflow = '';
+      root.querySelector<HTMLElement>('[data-open-filters]')?.focus();
+    }
+
+    root.querySelectorAll<HTMLElement>('[data-open-filters]').forEach((button) =>
+      button.addEventListener('click', () => openFilters(button.dataset.openFilters || undefined))
+    );
+    root.querySelectorAll('[data-close-filters]').forEach((button) => button.addEventListener('click', closeFilters));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeFilters();
+    });
+
+    root.querySelector('[data-open-sort]')?.addEventListener('click', () => {
+      sortSelect?.focus();
+      try {
+        sortSelect?.showPicker();
+      } catch {
+        // Oudere browsers kennen showPicker() niet; dan staat de focus op de keuzelijst
+      }
+    });
+
+    updatePriceRange();
+    apply();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-listing]').forEach(initListing);
+</script>
+
+<style>
+  /* ---------- Kop ---------- */
+  .listing-header {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .listing-header-inner {
+    padding-block: 22px 20px;
+  }
+
+  .listing-title {
+    margin-top: 14px;
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-bold);
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .listing-description {
+    margin-top: 8px;
+    max-width: 480px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-grey-500);
+  }
+
+  .listing-count {
+    color: var(--color-grey-500);
+    letter-spacing: 0.14em;
+    white-space: nowrap;
+  }
+
+  /* ---------- Filterknoppen mobiel ---------- */
+  .filter-bar {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .filter-bar-inner {
+    display: flex;
+    gap: 8px;
+    padding-block: 14px;
+    overflow-x: auto;
+  }
+
+  .filter-bar-button {
+    flex: none;
+    height: 35px;
+    padding-inline: 14px;
+    border: 1px solid rgba(27, 58, 107, 0.22);
+    background-color: var(--color-white);
+    font-size: 12px;
+    color: var(--color-grey-700);
+    cursor: pointer;
+  }
+
+  .filter-bar-button.is-primary {
+    background-color: var(--color-navy-900);
+    border-color: var(--color-navy-900);
+    color: var(--color-white);
+  }
+
+  /* ---------- Body ---------- */
+  .listing-body {
+    padding-bottom: 40px;
+  }
+
+  .listing-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: 17px 20px;
+  }
+
+  .sort {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    color: var(--color-grey-500);
+    letter-spacing: 0.14em;
+    cursor: pointer;
+  }
+
+  .sort-select {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding-right: 14px;
+    /* Zo breed als de gekozen optie, niet als de langste */
+    field-sizing: content;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: uppercase;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .sort-arrow {
+    position: absolute;
+    right: 0;
+    pointer-events: none;
+  }
+
+  .listing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+    list-style: none;
+  }
+
+  .listing-empty,
+  .listing-empty-filtered {
+    padding-block: var(--space-12);
+    color: var(--color-grey-500);
+  }
+
+  .listing-empty-filtered {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .listing-empty-filtered[hidden],
+  .listing-more[hidden] {
+    display: none;
+  }
+
+  .listing-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+  }
+
+  .listing-more :global(.listing-more-button) {
+    width: 100%;
+    height: 46px;
+    padding-inline: 40px;
+  }
+
+  /* ---------- Filters ---------- */
+  .filters-form {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+
+  .filter-group {
+    border: 0;
+    min-width: 0;
+  }
+
+  .filter-heading {
+    margin-bottom: 14px;
+    font-family: var(--font-primary);
+    font-weight: var(--font-weight-semibold);
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-grey-900);
+  }
+
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-colors {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    list-style: none;
+  }
+
+  .color-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-grey-700);
+    cursor: pointer;
+  }
+
+  .color-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .color-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--swatch);
+    box-shadow: inset 0 0 0 1px var(--color-line-input);
+  }
+
+  .color-input:checked + .color-dot {
+    box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3px var(--color-navy-900);
+  }
+
+  .color-input:checked ~ span:last-child {
+    color: var(--color-navy-900);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .color-input:focus-visible + .color-dot {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .color-option:hover span:last-child {
+    color: var(--color-navy-900);
+  }
+
+  .filters-reset {
+    align-self: flex-start;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: var(--color-grey-500);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .filters-reset:hover {
+    color: var(--color-navy-900);
+  }
+
+  /* Mobiel: filters als volledig scherm-paneel */
+  @media (max-width: 767px) {
+    .filters {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      background-color: var(--color-white);
+    }
+
+    .filters.is-open {
+      display: flex;
+    }
+
+    .filters-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 63px;
+      padding-inline: 20px;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .filters-title {
+      font-weight: var(--font-weight-semibold);
+      font-size: 18px;
+      color: var(--color-navy-900);
+    }
+
+    .filters-close {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    .filters-close::before,
+    .filters-close::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 3px;
+      width: 18px;
+      height: 1.25px;
+      background-color: var(--color-navy-900);
+    }
+
+    .filters-close::before { transform: rotate(45deg); }
+    .filters-close::after { transform: rotate(-45deg); }
+
+    .filters-form {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 20px;
+    }
+
+    .filters-foot {
+      padding: 16px 20px;
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 768px) {
+    .listing-header-inner {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-8);
+      padding-block: 28px 48px;
+    }
+
+    .listing-title {
+      margin-top: 32px;
+      font-size: 46px;
+      line-height: 1;
+    }
+
+    .listing-description {
+      margin-top: 14px;
+      font-size: 15px;
+    }
+
+    .listing-count {
+      margin-bottom: 4px;
+    }
+
+    .listing-body {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 40px;
+      padding-top: 40px;
+      padding-bottom: 88px;
+    }
+
+    .listing-toolbar {
+      padding-block: 0 28px;
+    }
+
+    .sort {
+      color: var(--color-grey-700);
+      letter-spacing: 0.12em;
+    }
+
+    .listing-grid {
+      gap: 28px 24px;
+    }
+
+    .listing-more {
+      margin-top: 48px;
+    }
+
+    .listing-more :global(.listing-more-button) {
+      width: auto;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .listing-body--no-filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .listing-body:not(.listing-body--no-filters) {
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 48px;
+    }
+
+    .listing-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

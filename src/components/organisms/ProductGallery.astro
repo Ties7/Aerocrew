@@ -1,0 +1,219 @@
+---
+/**
+ * Productfoto's.
+ * - Desktop: grote eerste foto, de rest in rijen van drie eronder.
+ *   Klik op een kleine foto om die groot te tonen (ze wisselen van plek).
+ * - Mobiel: veegbare carrousel over de volle breedte, met streepjes onderin.
+ * Zonder foto's in Shopify tonen we de placeholders uit Figma.
+ */
+import ImagePlaceholder from '../atoms/ImagePlaceholder.astro';
+
+interface Props {
+  images: { url: string; altText?: string | null; width?: number; height?: number }[];
+  title: string;
+}
+
+const { images, title } = Astro.props;
+
+const placeholders = ['Productfoto — voorkant', 'Detail', 'Achterkant', 'Borduursel'];
+const slides = images.length > 0
+  ? images.map((image) => ({ image, label: null }))
+  : placeholders.map((label) => ({ image: null, label }));
+---
+
+<div class="gallery" data-gallery>
+  <ul class="gallery-track" data-gallery-track>
+    {slides.map((slide, index) => (
+      <li class="gallery-item" aria-label={`Foto ${index + 1} van ${slides.length}`}>
+        <div class="gallery-media" data-gallery-media>
+        {slide.image ? (
+          <img
+            class="gallery-image"
+            src={slide.image.url}
+            alt={slide.image.altText ?? (index === 0 ? title : '')}
+            width={slide.image.width}
+            height={slide.image.height}
+            loading={index === 0 ? 'eager' : 'lazy'}
+          />
+        ) : (
+          <ImagePlaceholder label={slide.label ?? ""} />
+        )}
+        </div>
+        {index > 0 && (
+          <button type="button" class="gallery-select only-desktop" data-gallery-select aria-label="Toon deze foto groot"></button>
+        )}
+      </li>
+    ))}
+  </ul>
+
+  {slides.length > 1 && (
+    <div class="gallery-dots only-mobile">
+      {slides.map((_, index) => (
+        <button
+          type="button"
+          class="gallery-dot"
+          data-gallery-dot={index}
+          aria-label={`Toon foto ${index + 1}`}
+          aria-current={index === 0 ? 'true' : undefined}
+        ></button>
+      ))}
+    </div>
+  )}
+</div>
+
+<script>
+  // Mobiel: het streepje van de zichtbare foto wordt navy; klikken springt naar die foto.
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gallery) => {
+    const track = gallery.querySelector<HTMLElement>('[data-gallery-track]');
+    const dots = [...gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-dot]')];
+    if (!track) return;
+
+    const setActive = (active: number) => {
+      dots.forEach((dot, index) => {
+        if (index === active) dot.setAttribute('aria-current', 'true');
+        else dot.removeAttribute('aria-current');
+      });
+    };
+
+    const mainItem = track.firstElementChild as HTMLElement;
+
+    // Desktop: kleine foto aanklikken → wisselt van plek met de grote foto
+    track.querySelectorAll<HTMLButtonElement>('[data-gallery-select]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const item = button.closest('.gallery-item')!;
+        const small = item.querySelector('[data-gallery-media]')!;
+        const large = mainItem.querySelector('[data-gallery-media]')!;
+        mainItem.replaceChild(small.cloneNode(true), large);
+        item.replaceChild(large, small);
+        mainItem.querySelector('img')?.setAttribute('loading', 'eager');
+      });
+    });
+
+    // Andere kleur gekozen: de grote foto wordt de foto van die variant
+    document.addEventListener('variant:change', (event) => {
+      const image = (event as CustomEvent).detail?.image;
+      const first = mainItem.querySelector<HTMLImageElement>('.gallery-image');
+      if (!image || !first || first.src === image.url) return;
+      first.src = image.url;
+      first.alt = image.altText ?? first.alt;
+      first.removeAttribute('srcset');
+      track.scrollTo({ left: 0 });
+      setActive(0);
+    });
+
+    track.addEventListener('scroll', () => {
+      setActive(Math.round(track.scrollLeft / track.clientWidth));
+    }, { passive: true });
+
+    dots.forEach((dot, index) => {
+      dot.addEventListener('click', () => {
+        track.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' });
+      });
+    });
+  });
+</script>
+
+<style>
+  .gallery {
+    position: relative;
+  }
+
+  .gallery-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    list-style: none;
+  }
+
+  .gallery-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery-item {
+    position: relative;
+    flex: 0 0 100%;
+    aspect-ratio: 390 / 470;
+    scroll-snap-align: start;
+    background-color: var(--color-surface-image);
+    overflow: hidden;
+  }
+
+  .gallery-media {
+    position: absolute;
+    inset: 0;
+  }
+
+  .gallery-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Klikvlak over een kleine foto (alleen desktop) */
+  .gallery-select {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .gallery-select:hover {
+    background-color: rgba(27, 58, 107, 0.06);
+  }
+
+  .gallery-select:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  /* Streepjes onderin (alleen mobiel) */
+  .gallery-dots {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    display: flex;
+    transform: translateX(-50%);
+  }
+
+  .gallery-dot {
+    width: 28px;
+    height: 18px;
+    padding: 8px 3px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .gallery-dot::before {
+    content: '';
+    display: block;
+    height: 2px;
+    background-color: var(--color-line-input);
+  }
+
+  .gallery-dot[aria-current='true']::before {
+    background-color: var(--color-navy-900);
+  }
+
+  /* Desktop: grote foto boven, de rest in rijen van drie */
+  @media (min-width: 768px) {
+    .gallery-track {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      overflow: visible;
+    }
+
+    .gallery-item {
+      aspect-ratio: 242.67 / 240;
+    }
+
+    .gallery-item:first-child {
+      grid-column: 1 / -1;
+      aspect-ratio: 752 / 760;
+    }
+  }
+</style>

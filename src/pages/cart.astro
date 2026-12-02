@@ -1,342 +1,1135 @@
 ---
+/**
+ * Winkelwagen (Figma 'Winkelwagen' desktop en mobiel).
+ * De winkelwagen staat per bezoeker in Shopify (id in localStorage),
+ * dus de regels worden in de browser ingevuld. De opmaak van één regel
+ * staat hieronder in een <template>, zodat de stijlen van deze pagina gelden.
+ */
 import Layout from '../layouts/layout.astro';
+import Breadcrumb from '../components/molecules/Breadcrumb.astro';
+import ProductCard from '../components/molecules/ProductCard.astro';
+import Button from '../components/atoms/Button.astro';
+import { getBestsellers } from '../lib/shopify.js';
+
+// 'Maak je bestelling af': bestsellers. Wat al in de winkelwagen zit, verbergt het script.
+let suggestions: any[] = [];
+try {
+  suggestions = await getBestsellers(8);
+} catch (error) {
+  console.error(error);
+}
 ---
-<Layout title="Winkelwagen">
-  <h1>Winkelwagen</h1>
 
-  <p id="cart-feedback" role="status" class="visually-hidden"></p>
+<Layout title="Winkelwagen | Aerocrew" headerVariant="cart" backHref="/products" footerVariant="minimal">
+  <div class="cart-page" data-cart>
+    <header class="cart-head">
+      <div class="breadcrumb only-desktop">
+        <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Winkelwagen' }]} />
+      </div>
+      <div class="title-row">
+        <h1 class="title">Winkelwagen</h1>
+        <p class="count label" data-count hidden>
+          <span class="only-desktop" data-count-long></span>
+          <span class="only-mobile" data-count-short></span>
+        </p>
+      </div>
+    </header>
 
-  <div class="cart-layout">
-    <div id="cart-content">
-      <p>Winkelwagen wordt geladen...</p>
+    <p class="status visually-hidden" data-status role="status">Winkelwagen wordt geladen…</p>
+
+    <div class="empty" data-empty hidden>
+      <p>Je winkelwagen is leeg.</p>
+      <Button href="/products">Verder winkelen</Button>
     </div>
 
-    <aside class="order-summary" aria-label="Bestelling overzicht">
-      <h2>Overzicht</h2>
-      <dl class="summary-rows">
-        <dt>Subtotaal</dt>
-        <dd id="subtotal">&mdash;</dd>
-        <dt>Verzending</dt>
-        <dd>Gratis</dd>
-        <dt>Btw</dt>
-        <dd id="btw">&mdash;</dd>
-      </dl>
-      <div class="summary-total">
-        <span>Totaal</span>
-        <span id="total" aria-live="polite">&mdash;</span>
+    <div class="cart-layout" data-filled>
+      <div class="cart-lines">
+        <div class="lines-head only-desktop" aria-hidden="true">
+          <span>Artikel</span>
+          <span>Aantal</span>
+          <span class="align-end">Totaal</span>
+        </div>
+        <ul class="lines" data-lines>
+          {/* Skelet tijdens het laden: dezelfde maten als een echte regel */}
+          {[60, 45, 52, 40, 55].map((width) => (
+            <li class="line line--skeleton" aria-hidden="true" data-skeleton>
+              <span class="line-media"></span>
+              <span class="line-info">
+                <span class="skeleton line-name" style={`width: ${width}%`}></span>
+                <span class="skeleton line-variant" style="width: 30%"></span>
+              </span>
+              <span class="stepper"></span>
+              <span class="skeleton line-total"></span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <a id="checkout-link" href="#" class="checkout-button" aria-disabled="true" tabindex="-1">Afrekenen</a>
-    </aside>
+
+
+      <aside class="cart-aside" aria-label="Overzicht van je bestelling">
+        <form class="discount" data-discount>
+          <label for="discount-code" class="visually-hidden">Kortingscode</label>
+          <input id="discount-code" class="discount-input" name="code" placeholder="Kortingscode" autocomplete="off" />
+          <button type="submit" class="discount-button">Toepassen</button>
+          <p class="discount-message" data-discount-message role="status"></p>
+        </form>
+
+        <div class="summary">
+          <p class="summary-strip label">
+            <span>Bestelling</span>
+            <span data-count-short></span>
+          </p>
+          <h2 class="summary-title only-desktop">Overzicht</h2>
+          <dl class="summary-rows">
+            <div><dt>Subtotaal</dt><dd data-subtotal></dd></div>
+            <div data-discount-row hidden><dt>Korting</dt><dd data-discount-amount></dd></div>
+            <div><dt>Verzending</dt><dd data-shipping></dd></div>
+            <div class="row-muted"><dt>Waarvan btw (21%)</dt><dd data-vat></dd></div>
+          </dl>
+          <div class="summary-total">
+            <span>Totaal</span>
+            <span class="summary-amount" data-total></span>
+          </div>
+          <div class="checkout only-desktop">
+            <Button href="#" size="large" fullWidth data-checkout>Afrekenen</Button>
+            <p class="secure">
+              <img src="/icons/lock.svg" width="14" height="14" alt="" />
+              Beveiligd betalen via iDEAL, Mastercard of PayPal
+            </p>
+          </div>
+        </div>
+
+        <div class="delivery">
+          <p class="delivery-title only-desktop">Bezorging</p>
+          <ul class="delivery-list">
+            <li>Voor 22:00 besteld, morgen in huis</li>
+            <li class="delivery-light">30 dagen ruilen, retourlabel zit erbij</li>
+          </ul>
+        </div>
+      </aside>
+
+      <a href="/products" class="continue">← Verder winkelen</a>
+    </div>
+
+    {suggestions.length > 0 && (
+      <section class="suggestions only-desktop" aria-labelledby="suggestions-title" data-suggestions>
+        <h2 class="suggestions-title" id="suggestions-title">Maak je bestelling af</h2>
+        <div class="suggestions-grid">
+          {suggestions.map((product) => (
+            <div class="suggestion" data-handle={product.handle}>
+              <ProductCard product={product} size="wide" showColors={false} />
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Mobiel: vaste balk onderin met totaal en afrekenen -->
+    <div class="sticky-bar only-mobile" data-sticky>
+      <div>
+        <p class="sticky-label">Totaal</p>
+        <p class="sticky-amount" data-total></p>
+      </div>
+      <div class="sticky-action">
+        <Button href="#" size="large" fullWidth data-checkout>Afrekenen</Button>
+      </div>
+    </div>
+
+    <script is:inline>
+      // Draait vóór de eerste weergave: kies meteen de juiste staat
+      // (leeg, of het skelet met evenveel regels als de vorige keer), zodat niets verspringt.
+      (function () {
+        var root = document.querySelector('[data-cart]');
+        var hasCart = Boolean(localStorage.getItem('cartId'));
+        var lines = parseInt(localStorage.getItem('cartLines') || '2', 10);
+        if (!hasCart || lines === 0) {
+          root.querySelector('[data-filled]').hidden = true;
+          root.querySelector('[data-sticky]').hidden = true;
+          root.querySelector('[data-empty]').hidden = false;
+          return;
+        }
+        root.querySelectorAll('[data-skeleton]').forEach(function (item, index) {
+          if (index >= Math.min(lines, 5)) item.remove();
+        });
+      })();
+    </script>
+
+    <template data-line-template>
+      <li class="line">
+        <a class="line-media" data-link tabindex="-1" aria-hidden="true">
+          <img class="line-image" data-image alt="" hidden />
+          <span class="line-placeholder" data-placeholder>Product</span>
+        </a>
+        <div class="line-info">
+          <p class="line-code label only-desktop" data-code></p>
+          <h2 class="line-name"><a data-link data-name></a></h2>
+          <p class="line-variant" data-variant></p>
+          <p class="line-price only-desktop" data-price></p>
+          <p class="line-stock" data-stock hidden>
+            <span class="only-desktop">Laatste stuk op voorraad</span>
+            <span class="only-mobile">Laatste stuk</span>
+          </p>
+          <p class="line-links only-desktop">
+            <button type="button" class="text-button" data-remove>Verwijderen</button>
+          </p>
+        </div>
+        <div class="stepper">
+          <button type="button" class="stepper-button" data-decrease aria-label="Eén minder">−</button>
+          <span class="stepper-value" data-quantity></span>
+          <button type="button" class="stepper-button" data-increase aria-label="Eén meer">+</button>
+        </div>
+        <p class="line-total" data-line-total></p>
+        <button type="button" class="text-button line-remove only-mobile" data-remove>Verwijderen</button>
+      </li>
+    </template>
   </div>
 </Layout>
 
 <script>
-  import { getCart, updateCartLine, removeCartLine } from '../lib/shopify.js';
+  import { getCart, updateCartLine, removeCartLine, updateDiscountCodes } from '../lib/shopify.js';
+  import { formatPrice } from '../lib/product.js';
 
-  const container = document.getElementById('cart-content');
+  const FREE_SHIPPING_FROM = 75;
+  const VAT_RATE = 0.21;
 
-  function formatPrice(money) {
-    return new Intl.NumberFormat('nl-NL', {style: 'currency', currency: money.currencyCode,}).format(money.amount);
+  const page = document.querySelector<HTMLElement>('[data-cart]')!;
+  const $ = <T extends HTMLElement = HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(selector: string) => [...page.querySelectorAll<T>(selector)];
+
+  const status = $('[data-status]');
+  const list = $('[data-lines]');
+  const template = $<HTMLTemplateElement>('[data-line-template]');
+
+  const money = (amount: number, currencyCode: string) => formatPrice({ amount: String(amount), currencyCode });
+
+  const setStatus = (message: string, visible = true) => {
+    status.textContent = message;
+    status.classList.toggle('visually-hidden', !visible);
+  };
+
+  function showEmpty() {
+    localStorage.setItem('cartLines', '0');
+    $('[data-filled]').hidden = true;
+    $('[data-sticky]').hidden = true;
+    $('[data-count]').hidden = true;
+    $('[data-empty]').hidden = false;
+    hideSuggestionsInCart([]);
   }
 
-  function showFeedback(message) {
-    document.getElementById('cart-feedback').textContent = message;
+  // Bestsellers die al in de winkelwagen zitten weglaten; er blijven er maximaal 4 over
+  function hideSuggestionsInCart(handles: string[]) {
+    $('[data-suggestions]')?.setAttribute('data-ready', '');
+    let shown = 0;
+    $$('[data-suggestions] [data-handle]').forEach((item) => {
+      const visible = !handles.includes(item.dataset.handle!) && shown < 4;
+      item.hidden = !visible;
+      if (visible) shown += 1;
+    });
   }
 
-  function resetSummary() {
-    document.getElementById('subtotal').textContent = '—';
-    document.getElementById('btw').textContent = '—';
-    document.getElementById('total').textContent = '—';
-    const checkoutLink = document.getElementById('checkout-link');
-    checkoutLink.href = '#';
-    checkoutLink.setAttribute('aria-disabled', 'true');
-    checkoutLink.setAttribute('tabindex', '-1');
+  function renderLine(line: any) {
+    const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const variant = line.merchandise;
+    const product = variant.product;
+    const href = `/products/${product.handle}`;
+    const options = (variant.selectedOptions ?? [])
+      .filter((o: any) => o.value !== 'Default Title')
+      .map((o: any) => (/^(size|maat)$/i.test(o.name) ? `Maat ${o.value}` : o.value));
+
+    node.querySelectorAll<HTMLAnchorElement>('[data-link]').forEach((a) => { a.href = href; });
+    node.querySelector('[data-name]')!.textContent = product.title;
+    node.querySelector('[data-code]')!.textContent = variant.sku ?? '';
+    node.querySelector('[data-variant]')!.textContent = options.join(' · ');
+    node.querySelector('[data-price]')!.textContent = formatPrice(variant.price);
+    node.querySelector('[data-quantity]')!.textContent = String(line.quantity);
+    node.querySelector('[data-line-total]')!.textContent = formatPrice(line.cost.totalAmount);
+
+    if (variant.image) {
+      const img = node.querySelector<HTMLImageElement>('[data-image]')!;
+      img.src = variant.image.url;
+      img.hidden = false;
+      node.querySelector<HTMLElement>('[data-placeholder]')!.hidden = true;
+    }
+
+    // Voorraad: 'Laatste stuk' en de + uit als er niet meer is.
+    // Een negatieve of nul-voorraad bij een leverbaar product = voorraad wordt niet bijgehouden.
+    const stock = variant.quantityAvailable;
+    const limited = typeof stock === 'number' && stock > 0;
+    node.querySelector<HTMLElement>('[data-stock]')!.hidden = !(limited && stock === 1);
+
+    const decrease = node.querySelector<HTMLButtonElement>('[data-decrease]')!;
+    const increase = node.querySelector<HTMLButtonElement>('[data-increase]')!;
+    decrease.disabled = line.quantity <= 1;
+    increase.disabled = limited && line.quantity >= stock;
+    decrease.setAttribute('aria-label', `Eén ${product.title} minder`);
+    increase.setAttribute('aria-label', `Eén ${product.title} meer`);
+
+    decrease.addEventListener('click', () => change(() => updateCartLine(cartId!, line.id, line.quantity - 1)));
+    increase.addEventListener('click', () => change(() => updateCartLine(cartId!, line.id, line.quantity + 1)));
+    node.querySelectorAll('[data-remove]').forEach((button) => {
+      button.setAttribute('aria-label', `${product.title} verwijderen`);
+      button.addEventListener('click', () => change(() => removeCartLine(cartId!, line.id), `${product.title} is verwijderd.`));
+    });
+
+    return node;
   }
 
-  async function renderCart(focusedLineId, focusedClass) {
-    const cartId = localStorage.getItem('cartId');
-
-    if (!cartId) {
-      container.innerHTML = '<p>Je winkelwagen is leeg.</p>';
-      resetSummary();
+  function render(cart: any) {
+    const lines = cart?.lines?.nodes ?? [];
+    if (!cart || lines.length === 0) {
+      showEmpty();
       return;
     }
 
-    let cart;
+    localStorage.setItem('cartLines', String(lines.length));
+    const count = cart.totalQuantity;
+    const currency = cart.cost.totalAmount.currencyCode;
+    const subtotal = Number(cart.cost.subtotalAmount.amount);
+    const total = Number(cart.cost.totalAmount.amount);
+    const discount = subtotal - total;
+
+    $$('[data-count-long]').forEach((el) => { el.textContent = `${count} ${count === 1 ? 'artikel' : 'artikelen'}`; });
+    $$('[data-count-short]').forEach((el) => { el.textContent = `${count} art.`; });
+    $('[data-count]').hidden = false;
+
+    list.replaceChildren(...lines.map(renderLine));
+
+    $('[data-subtotal]').textContent = money(subtotal, currency);
+    $('[data-discount-row]').hidden = discount <= 0.005;
+    $('[data-discount-amount]').textContent = `− ${money(discount, currency)}`;
+
+    const shipping = $('[data-shipping]');
+    const free = total >= FREE_SHIPPING_FROM;
+    shipping.textContent = free ? 'Gratis' : 'Berekend bij afrekenen';
+    shipping.classList.toggle('shipping-free', free);
+
+    // Prijzen zijn inclusief btw: btw = totaal × 21/121
+    $('[data-vat]').textContent = money(total - total / (1 + VAT_RATE), currency);
+    $$('[data-total]').forEach((el) => { el.textContent = money(total, currency); });
+    $$<HTMLAnchorElement>('[data-checkout]').forEach((a) => { a.href = cart.checkoutUrl; });
+
+    const code = cart.discountCodes?.find((d: any) => d.applicable)?.code;
+    if (code) $('[data-discount-message]').textContent = `Kortingscode ${code} is toegepast.`;
+
+    hideSuggestionsInCart(lines.map((line: any) => line.merchandise.product.handle));
+
+    $('[data-empty]').hidden = true;
+    $('[data-filled]').hidden = false;
+    $('[data-sticky]').hidden = false;
+  }
+
+  // Wijziging doorvoeren, opnieuw tekenen en de header bijwerken
+  async function change(action: () => Promise<any>, message = 'Winkelwagen bijgewerkt.') {
+    page.setAttribute('aria-busy', 'true');
     try {
-      cart = await getCart(cartId);
+      const cart = await action();
+      render(cart);
+      setStatus(message, false);
+      document.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: cart?.totalQuantity ?? 0 } }));
     } catch (error) {
       console.error(error);
-      container.innerHTML = '<p>Winkelwagen kon niet worden geladen. Probeer het later opnieuw.</p>';
-      resetSummary();
-      return;
-    }
-
-    if (!cart) {
-      localStorage.removeItem('cartId');
-      container.innerHTML = '<p>Je winkelwagen is leeg.</p>';
-      resetSummary();
-      return;
-    }
-
-    if (cart.lines.nodes.length === 0) {
-      container.innerHTML = '<p>Je winkelwagen is leeg.</p>';
-      resetSummary();
-      return;
-    }
-
-    container.innerHTML = `
-      <ul class="cart-list">
-        ${cart.lines.nodes.map((line) => `
-          <li class="cart-item">
-            ${line.merchandise.image ? `
-              <img
-                src="${line.merchandise.image.url}"
-                alt="${line.merchandise.image.altText ?? line.merchandise.product.title}"
-                width="96" height="96"
-                loading="lazy"
-                decoding="async"
-                class="cart-item-image"
-              >
-            ` : `
-              <div class="cart-item-image product-image-placeholder" role="img" aria-label="Geen afbeelding beschikbaar">?</div>
-            `}
-            <div class="cart-item-details">
-              <p>${line.merchandise.product.title} — ${line.merchandise.title}</p>
-              <p>${formatPrice(line.merchandise.price)} per stuk</p>
-              <p>Totaal: ${formatPrice(line.cost.totalAmount)}</p>
-              <div class="quantity-control">
-                <label class="visually-hidden" for="qty-${line.id}">Aantal voor ${line.merchandise.product.title}</label>
-                <button type="button" class="qty-decrease" data-line-id="${line.id}" aria-label="Aantal verlagen voor ${line.merchandise.product.title}">&minus;</button>
-                <input type="number" id="qty-${line.id}" value="${line.quantity}" class="quantity-input" data-line-id="${line.id}" />
-                <button type="button" class="qty-increase" data-line-id="${line.id}" aria-label="Aantal verhogen voor ${line.merchandise.product.title}">+</button>
-              </div>
-              <button class="remove-button" data-line-id="${line.id}">Verwijderen</button>
-            </div>
-          </li>
-        `).join('')}
-      </ul>
-    `;
-
-    document.getElementById('subtotal').textContent = formatPrice(cart.cost.subtotalAmount);
-    document.getElementById('btw').textContent = cart.cost.totalTaxAmount
-      ? formatPrice(cart.cost.totalTaxAmount)
-      : formatPrice({ amount: 0, currencyCode: cart.cost.totalAmount.currencyCode });
-    document.getElementById('total').textContent = formatPrice(cart.cost.totalAmount);
-
-    const checkoutLink = document.getElementById('checkout-link');
-    checkoutLink.href = cart.checkoutUrl;
-    checkoutLink.removeAttribute('aria-disabled');
-    checkoutLink.removeAttribute('tabindex');
-
-    attachEventListeners(cartId);
-
-    if (focusedLineId && focusedClass) {
-      const restored = document.querySelector(`.${focusedClass}[data-line-id="${focusedLineId}"]`);
-      restored?.focus();
-    }
-  }
-
-  async function changeQuantity(cartId, lineId, quantity) {
-    const focusedElement = document.activeElement;
-    const focusedClass = focusedElement.classList[0];
-    const focusedLineId = focusedElement.dataset.lineId;
-
-    const controls = document.querySelectorAll(`[data-line-id="${lineId}"]`);
-    controls.forEach((control) => { control.disabled = true; });
-
-    try {
-      if (quantity <= 0) {
-        await removeCartLine(cartId, lineId);
-      } else {
-        await updateCartLine(cartId, lineId, quantity);
-      }
-      renderCart(focusedLineId, focusedClass);
-    } catch (error) {
-      console.error(error);
-      showFeedback('Aanpassen van de winkelwagen is niet gelukt. Probeer het opnieuw.');
+      setStatus('Er ging iets mis, probeer het opnieuw.');
     } finally {
-      controls.forEach((control) => { control.disabled = false; });
+      page.removeAttribute('aria-busy');
     }
   }
 
-  function attachEventListeners(cartId) {
-    document.querySelectorAll('.quantity-input').forEach((input) => {
-      input.addEventListener('change', (event) => {
-        const lineId = event.target.dataset.lineId;
-        const quantity = Number(event.target.value);
-        changeQuantity(cartId, lineId, quantity);
-      });
-    });
+  // Kortingscode
+  $<HTMLFormElement>('[data-discount]').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = (event.currentTarget as HTMLFormElement).elements.namedItem('code') as HTMLInputElement;
+    const code = input.value.trim();
+    const message = $('[data-discount-message]');
+    if (!code || !cartId) return;
 
-    document.querySelectorAll('.qty-decrease').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        const lineId = event.target.dataset.lineId;
-        const input = document.getElementById(`qty-${lineId}`);
-        const quantity = Number(input.value) - 1;
-        input.value = quantity;
-        changeQuantity(cartId, lineId, quantity);
-      });
-    });
+    try {
+      const cart = await updateDiscountCodes(cartId, [code]);
+      render(cart);
+      const applied = cart.discountCodes?.some((d: any) => d.applicable && d.code.toLowerCase() === code.toLowerCase());
+      message.textContent = applied ? `Kortingscode ${code} is toegepast.` : `Kortingscode ${code} is niet geldig.`;
+      if (applied) input.value = '';
+    } catch (error) {
+      console.error(error);
+      message.textContent = 'De kortingscode kon niet worden toegepast.';
+    }
+  });
 
-    document.querySelectorAll('.qty-increase').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        const lineId = event.target.dataset.lineId;
-        const input = document.getElementById(`qty-${lineId}`);
-        const quantity = Number(input.value) + 1;
-        input.value = quantity;
-        changeQuantity(cartId, lineId, quantity);
-      });
-    });
+  const cartId = localStorage.getItem('cartId');
 
-    document.querySelectorAll('.remove-button').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        const lineId = event.target.dataset.lineId;
-        changeQuantity(cartId, lineId, 0);
-      });
-    });
+  async function load() {
+    if (!cartId) {
+      setStatus('', false);
+      showEmpty();
+      return;
+    }
+
+    try {
+      const cart = await getCart(cartId);
+      if (!cart) localStorage.removeItem('cartId');
+      setStatus('', false);
+      render(cart);
+    } catch (error) {
+      console.error(error);
+      setStatus('De winkelwagen kon niet worden geladen. Probeer het later opnieuw.');
+    }
   }
 
-  renderCart();
+  load();
 </script>
 
-<style is:global>
-  @media (min-width: 768px) {
-    .cart-layout {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: var(--space-8);
-      align-items: start;
-    }
+<style>
+  /* ---------- Kop ---------- */
+  .cart-head {
+    border-bottom: 1px solid var(--color-line);
+  }
 
-    .order-summary {
-      position: sticky;
-      top: var(--space-4);
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 25px 20px 19px;
+  }
+
+  .title {
+    font-weight: var(--font-weight-bold);
+    font-size: 30px;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .count {
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    color: var(--color-grey-500);
+  }
+
+  /* ---------- Skelet tijdens het laden ---------- */
+  .skeleton,
+  .line--skeleton .line-media,
+  .summary dd:empty,
+  .summary-amount:empty,
+  .sticky-amount:empty {
+    background-color: rgba(27, 58, 107, 0.07);
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
+  }
+
+  .skeleton {
+    display: block;
+    height: 0.9em;
+  }
+
+  .line--skeleton .line-total {
+    width: 56px;
+    justify-self: end;
+  }
+
+  .line--skeleton .stepper {
+    border-color: var(--color-line);
+  }
+
+  .summary dd:empty,
+  .summary-amount:empty,
+  .sticky-amount:empty {
+    display: inline-block;
+    width: 4.5em;
+    height: 1em;
+  }
+
+  @keyframes skeleton-pulse {
+    50% { opacity: 0.5; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .line--skeleton .line-media,
+    .summary dd:empty,
+    .summary-amount:empty,
+    .sticky-amount:empty {
+      animation: none;
     }
   }
 
-  #cart-content {
-    container-type: inline-size;
+  /* Tot het script weet wat er in de winkelwagen zit: alleen de eerste vier suggesties */
+  [data-suggestions]:not([data-ready]) .suggestion:nth-child(n + 5) {
+    display: none;
   }
 
-  .cart-item {
+  .status,
+  .empty {
+    padding: 32px 20px;
+    font-size: 15px;
+  }
+
+  .status[hidden],
+  .empty[hidden],
+  .cart-layout[hidden] {
+    display: none;
+  }
+
+  .empty .button,
+  .empty :global(.button) {
+    margin-top: 24px;
+  }
+
+  /* ---------- Indeling ---------- */
+  .cart-layout {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-4) 0;
-    border-bottom: var(--border-width) solid var(--color-border);
-  }
-  @container (min-width: 400px) {
-    .cart-item {
-      flex-direction: row;
-    }
+    padding-inline: 20px;
   }
 
-  .cart-item-image {
-    width: 6rem;
-    aspect-ratio: 1 / 1;
+  [aria-busy='true'] .cart-layout {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* ---------- Regels ---------- */
+  .lines {
+    list-style: none;
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'media name total'
+      'media variant variant'
+      'media stock stock'
+      'media stepper remove';
+    column-gap: 16px;
+    padding-block: 22px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .line-info {
+    display: contents;
+  }
+
+  .line-media {
+    grid-area: media;
+    position: relative;
+    display: block;
+    height: 115px;
+    background-color: #d9dee7;
+    overflow: hidden;
+  }
+
+  .line-image {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    background-color: var(--color-surface);
-    flex-shrink: 0;
-    align-self: flex-start;
   }
 
-  .cart-item-details {
+  .line-placeholder {
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .quantity-control {
-    display: inline-flex;
     align-items: center;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    width: fit-content;
+    justify-content: center;
+    font-family: var(--font-label);
+    font-size: 9.8px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #8a93a3;
   }
 
-  .qty-decrease,
-  .qty-increase {
-    background: none;
-    border: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    font-size: var(--font-size-body);
-    cursor: pointer;
+  .line-image[hidden],
+  .line-placeholder[hidden],
+  .line-stock[hidden] {
+    display: none;
   }
 
-  .quantity-input {
-    width: 2.5rem;
-    border: none;
-    text-align: center;
+  .line-name {
+    grid-area: name;
+    font-weight: var(--font-weight-medium);
+    font-size: 15px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--color-grey-900);
   }
 
-  .quantity-input::-webkit-inner-spin-button,
-  .quantity-input::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+  .line-name a {
+    color: inherit;
+    text-decoration: none;
   }
 
-  .remove-button {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--color-muted);
+  .line-name a:hover {
     text-decoration: underline;
-    text-underline-offset: 0.15em;
-    font-size: var(--font-size-muted);
-    cursor: pointer;
-    align-self: flex-start;
   }
 
-  .remove-button:hover {
-    color: var(--color-accent-hover);
+  .line-variant {
+    grid-area: variant;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-grey-500);
+  }
+
+  .line-stock {
+    grid-area: stock;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--color-grey-500);
+  }
+
+  .line-stock::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-blue-500);
+  }
+
+  .line-total {
+    grid-area: total;
+    font-weight: var(--font-weight-medium);
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--color-grey-900);
+  }
+
+  .line-code {
+    font-size: 9.2px;
+    letter-spacing: 0.17em;
+    color: var(--color-blue-500);
+  }
+
+  .line-price {
+    margin-top: 7px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-navy-900);
+  }
+
+  .text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--color-grey-500);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .text-button:hover {
+    color: var(--color-navy-900);
+  }
+
+  .line-remove {
+    grid-area: remove;
+    align-self: end;
+    justify-self: end;
+    margin-bottom: 17px;
+  }
+
+  /* Aantal: − 1 + */
+  .stepper {
+    grid-area: stepper;
+    align-self: end;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    width: 106px;
+    height: 46px;
+    margin-top: 12px;
+    border: 1px solid rgba(27, 58, 107, 0.22);
+  }
+
+  .stepper-button {
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--color-navy-900);
+    cursor: pointer;
+  }
+
+  .stepper-button[data-decrease]:disabled {
+    color: var(--color-grey-500);
+    cursor: default;
+  }
+
+  .stepper-button[data-increase]:disabled {
+    color: var(--color-blue-100);
+    cursor: not-allowed;
+  }
+
+  .stepper-value {
+    font-size: 14px;
+    line-height: 1;
+    text-align: center;
+    color: var(--color-grey-900);
+  }
+
+  /* ---------- Kortingscode ---------- */
+  .discount {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .discount-input {
+    height: 45px;
+    padding-inline: 14px;
+    border: 1px solid var(--color-line-input);
+    border-radius: 0;
+    font: inherit;
+    font-size: 13px;
+    color: var(--color-grey-900);
+  }
+
+  .discount-input::placeholder {
+    color: var(--color-grey-500);
+  }
+
+  .discount-button {
+    height: 45px;
+    padding-inline: 20px;
+    border: 1px solid var(--color-line-button);
+    background: var(--color-white);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-navy-900);
+    cursor: pointer;
+  }
+
+  .discount-message {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: var(--color-grey-500);
+  }
+
+  .discount-message:empty {
+    display: none;
+  }
+
+  /* ---------- Overzicht ---------- */
+  .cart-aside {
+    margin-top: 22px;
+  }
+
+  .summary {
+    padding: 26px 22px;
+    background-color: var(--color-surface-image);
+  }
+
+  .summary-strip {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--color-line-dashed);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--color-blue-500);
+  }
+
+  .summary-title {
+    margin-top: 24px;
+    font-weight: var(--font-weight-semibold);
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
   }
 
   .summary-rows {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--space-2) var(--space-4);
-    font-size: var(--font-size-muted);
-    color: var(--color-muted);
+    gap: 12px;
+    margin-top: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(27, 58, 107, 0.15);
   }
 
-  .order-summary {
-    background-color: var(--color-surface);
-    border-radius: var(--border-radius-md);
-    padding: var(--space-4);
+  .summary-rows > div {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-grey-700);
+  }
+
+  .summary-rows > div[hidden] {
+    display: none;
+  }
+
+  .summary-rows .row-muted {
+    color: var(--color-grey-500);
+  }
+
+  .summary-rows dd {
+    text-align: right;
+  }
+
+  .shipping-free {
+    color: var(--color-blue-500);
   }
 
   .summary-total {
     display: flex;
     justify-content: space-between;
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-heading-xs);
-    padding-top: var(--space-4);
-    border-top: var(--border-width) solid var(--color-border);
+    align-items: center;
+    margin-top: 18px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-navy-900);
   }
 
-  .checkout-button {
-    display: block;
-    text-align: center;
-    background-color: var(--color-accent);
-    color: var(--color-white);
-    padding: var(--space-3);
-    border-radius: var(--border-radius-sm);
-    text-decoration: none;
+  .summary-total > span:first-child {
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .summary-amount {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .checkout {
+    margin-top: 28px;
+  }
+
+  .secure {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 18px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-grey-500);
+  }
+
+  /* ---------- Bezorging ---------- */
+  .delivery {
+    margin-top: 24px;
+  }
+
+  .delivery-title {
+    font-weight: var(--font-weight-semibold);
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-grey-900);
+  }
+
+  .delivery-list {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+  }
+
+  .delivery-list li {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-grey-700);
+  }
+
+  .delivery-list li::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-blue-500);
+  }
+
+  .delivery-list .delivery-light::before {
+    background-color: var(--color-blue-100);
+  }
+
+  /* ---------- Verder winkelen ---------- */
+  .continue {
+    align-self: center;
+    margin-top: 35px;
+    margin-bottom: 24px;
     font-weight: var(--font-weight-medium);
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-navy-700);
   }
 
-  .checkout-button:hover {
-    background-color: var(--color-accent-hover);
+  .continue:hover {
+    text-decoration: underline;
   }
 
-  .checkout-button[aria-disabled="true"] {
-    pointer-events: none;
-    opacity: 0.5;
-    cursor: not-allowed;
+  /* ---------- Mobiele balk onderin ---------- */
+  .sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 14px 20px calc(22px + env(safe-area-inset-bottom));
+    background-color: var(--color-white);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .sticky-bar[hidden] {
+    display: none;
+  }
+
+  .sticky-label {
+    font-size: 11px;
+    line-height: 1;
+    color: var(--color-grey-500);
+  }
+
+  .sticky-amount {
+    margin-top: 3px;
+    font-weight: var(--font-weight-semibold);
+    font-size: 17px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-navy-900);
+  }
+
+  .sticky-action {
+    flex: 1;
+  }
+
+  @media (max-width: 767px) {
+    :global(body:has([data-sticky]:not([hidden]))) {
+      padding-bottom: calc(87px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 768px) {
+    .breadcrumb {
+      padding: 28px var(--page-gutter) 0;
+    }
+
+    .title-row {
+      padding: 25px var(--page-gutter) 39px;
+    }
+
+    .title {
+      font-size: 46px;
+    }
+
+    .count {
+      font-size: 12px;
+    }
+
+    .status,
+    .empty {
+      padding: 40px var(--page-gutter);
+    }
+
+    .cart-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+      grid-template-rows: auto auto 1fr;
+      column-gap: 56px;
+      padding: 40px var(--page-gutter) 0;
+    }
+
+    .cart-lines {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .cart-aside {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      margin-top: 0;
+    }
+
+    .continue {
+      grid-column: 1;
+      grid-row: 2;
+      align-self: start;
+      justify-self: start;
+      margin: 42px 0 0;
+      font-size: 12px;
+    }
+
+    .lines-head,
+    .line {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr) 114px 150px;
+      grid-template-areas: 'media info stepper total';
+      column-gap: 20px;
+    }
+
+    .lines-head {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--color-line);
+      font-weight: var(--font-weight-semibold);
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-grey-500);
+    }
+
+    .lines-head > :first-child {
+      grid-column: 1 / span 2;
+    }
+
+    .align-end {
+      text-align: right;
+    }
+
+    .line {
+      grid-template-rows: auto;
+      align-items: start;
+      padding-block: 28px;
+    }
+
+    .line-info {
+      grid-area: info;
+      display: block;
+    }
+
+    .line-media {
+      height: 138px;
+    }
+
+    .line-name {
+      margin-top: 7px;
+      font-size: 17px;
+    }
+
+    .line-variant {
+      margin-top: 5px;
+      font-size: 13px;
+    }
+
+    .line-stock {
+      margin-top: 13px;
+      gap: 9px;
+      font-size: 12px;
+    }
+
+    .line-links {
+      margin-top: 13px;
+    }
+
+    .line-stock:not([hidden]) + .line-links {
+      margin-top: 13px;
+    }
+
+    .line-total {
+      font-size: 16px;
+      line-height: 1;
+      padding-top: 2px;
+    }
+
+    .stepper {
+      align-self: start;
+      width: 114px;
+      margin-top: 0;
+    }
+
+    .summary {
+      padding: 36px 32px;
+    }
+
+    .discount {
+      margin-bottom: 24px;
+    }
+
+    .summary-strip {
+      padding-bottom: 18px;
+      font-size: 11px;
+    }
+
+    .summary-rows {
+      gap: 14px;
+      margin-top: 26px;
+      padding-bottom: 24px;
+    }
+
+    .summary-total {
+      margin-top: 24px;
+    }
+
+    .summary-total > span:first-child {
+      font-size: 16px;
+    }
+
+    .summary-amount {
+      font-size: 26px;
+    }
+
+    .delivery {
+      padding: 26px 28px;
+      border: 1px solid var(--color-line);
+    }
+
+    .delivery-list {
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    /* ---------- Maak je bestelling af ---------- */
+    .suggestions {
+      padding: var(--section-gap) var(--page-gutter);
+    }
+
+    .suggestions-title {
+      font-weight: var(--font-weight-semibold);
+      font-size: 26px;
+      line-height: 1.1;
+      letter-spacing: 0;
+      color: var(--color-navy-900);
+    }
+
+    .suggestions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .suggestion[hidden] {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .cart-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cart-aside {
+      grid-column: 1;
+      grid-row: 3;
+      margin-top: 40px;
+    }
+
+    .suggestions-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

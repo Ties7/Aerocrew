@@ -1,71 +1,176 @@
 ---
+/**
+ * Productpagina (Figma 'Product Detail - Desktop' en '- Mobile').
+ */
 import Layout from '../../layouts/layout.astro';
-import { getAllProducts } from '../../lib/shopify.js';
+import Breadcrumb from '../../components/molecules/Breadcrumb.astro';
+import AccordionItem from '../../components/molecules/AccordionItem.astro';
+import ProductCard from '../../components/molecules/ProductCard.astro';
+import ProductGallery from '../../components/organisms/ProductGallery.astro';
+import ProductBuyBox from '../../components/organisms/ProductBuyBox.astro';
+import { getAllProducts, getProduct, getRecommendations } from '../../lib/shopify.js';
+import { getMetafield } from '../../lib/product.js';
+import { collectionUrl } from '../../lib/navigation.js';
 
 export async function getStaticPaths() {
   const products = await getAllProducts();
-  return products.map((product) => ({
+  return products.map((product: any) => ({
     params: { handle: product.handle },
-    props: { product },
   }));
 }
 
-const { product } = Astro.props;
+const { handle } = Astro.params;
+const product = await getProduct(handle);
+
+// 'Combineert met' is een extraatje: gaat het mis, dan laten we het weg
+let pairsWith: any[] = [];
+try {
+  pairsWith = await getRecommendations(product.id, 2);
+} catch (error) {
+  console.error(error);
+}
+
+const collection = product.collections?.nodes?.[0];
+const backHref = collection ? collectionUrl(collection.handle) : '/products';
+
+const breadcrumb = [
+  { label: 'Home', href: '/' },
+  collection ? { label: collection.title, href: backHref } : { label: 'Alle producten', href: '/products' },
+  { label: product.title },
+];
+
+const details = getMetafield(product, 'details');
+const fit = getMetafield(product, 'pasvorm')
+  ?? 'Valt normaal op maat. Twijfel je tussen twee maten? Kies dan de grotere maat.';
+const images = product.images?.nodes ?? [];
 ---
-<Layout title={product.title}>
-  {product.featuredImage ? (
-    <img src={product.featuredImage.url} alt={product.featuredImage.altText ?? product.title ?? 'Productafbeelding'} />
-  ) : (
-    <div class="product-image-placeholder" role="img" aria-label="Geen afbeelding beschikbaar">?</div>
-  )}
 
-  <h1>{product.title}</h1>
-  <p>{product.priceRange.minVariantPrice.amount} {product.priceRange.minVariantPrice.currencyCode}</p>
-  <p>{product.description}</p>
+<Layout
+  title={`${product.title} | Aerocrew`}
+  description={product.description || undefined}
+  headerVariant="product"
+  backHref={backHref}
+>
+  <div class="product-page">
+    <div class="breadcrumb only-desktop">
+      <Breadcrumb items={breadcrumb} />
+    </div>
 
-  <h2>Varianten</h2>
-  <label for="variant-select">Kies een variant</label>
-  <select id="variant-select">
-    {product.variants.nodes.map((variant) => (
-      <option value={variant.id} disabled={!variant.availableForSale}>
-        {variant.title} — {variant.price.amount} {variant.price.currencyCode}
-        {!variant.availableForSale && ' (uitverkocht)'}
-      </option>
-    ))}
-  </select>
+    <div class="product-layout">
+      <ProductGallery images={images} title={product.title} />
 
-  <button id="add-to-cart-button">In winkelwagen</button>
-  <noscript>
-    <p>Deze winkelwagen werkt alleen met JavaScript ingeschakeld. Schakel JavaScript in om je winkelwagen te bekijken en te bewerken.</p>
-  </noscript>
-  <p id="cart-feedback" role="status"></p>
+      <div class="product-info">
+        <ProductBuyBox product={product} />
+
+        <div class="accordion" data-accordion>
+          {details && (
+            <AccordionItem title="Details & materiaal" open>
+              <p class="accordion-text">{details}</p>
+            </AccordionItem>
+          )}
+          <AccordionItem title="Verzending & retour" open={!details}>
+            <p>
+              Gratis verzending vanaf € 75. Voor 22:00 besteld, morgen in huis.
+              Past het niet? Je hebt 30 dagen om te ruilen of te retourneren.
+            </p>
+          </AccordionItem>
+          <AccordionItem title="Pasvorm" id="pasvorm">
+            <p class="accordion-text">{fit}</p>
+          </AccordionItem>
+        </div>
+
+        {pairsWith.length > 0 && (
+          <section class="pairs only-mobile" aria-labelledby="pairs-title">
+            <h2 class="pairs-title" id="pairs-title">Combineert met</h2>
+            <div class="pairs-grid">
+              {pairsWith.map((item) => (
+                <ProductCard product={item} size="small" showColors={false} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  </div>
 </Layout>
 
 <script>
-  import { createCart, addCartLine } from '../../lib/shopify.js';
-
-  const select = document.getElementById('variant-select');
-  const button = document.getElementById('add-to-cart-button');
-  const feedback = document.getElementById('cart-feedback');
-
-  button.addEventListener('click', async () => {
-    const merchandiseId = select.value;
-    button.disabled = true;
-    feedback.textContent = 'Toevoegen...';
-
-    try {
-      const existingCartId = localStorage.getItem('cartId');
-      const cart = existingCartId
-        ? await addCartLine(existingCartId, merchandiseId)
-        : await createCart(merchandiseId);
-
-      localStorage.setItem('cartId', cart.id);
-      feedback.textContent = 'Toegevoegd aan winkelwagen!';
-    } catch (error) {
-      console.error(error);
-      feedback.textContent = 'Er ging iets mis, probeer het opnieuw.';
-    } finally {
-      button.disabled = false;
-    }
-  });
+  // Op mobiel zijn alle blokken dicht, zoals in het ontwerp; op desktop is het eerste open.
+  if (window.matchMedia('(max-width: 767px)').matches) {
+    document.querySelectorAll<HTMLDetailsElement>('[data-accordion] details').forEach((item) => {
+      item.open = false;
+    });
+  }
 </script>
+
+<style>
+  .product-page {
+    padding-bottom: 24px;
+  }
+
+  .product-info {
+    padding: 24px 20px 0;
+  }
+
+  .accordion {
+    margin-top: 28px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .accordion-text {
+    white-space: pre-line;
+  }
+
+  /* ---------- Combineert met (mobiel) ---------- */
+  .pairs {
+    margin-top: 32px;
+  }
+
+  .pairs-title {
+    font-weight: var(--font-weight-semibold);
+    font-size: 20px;
+    line-height: 1.1;
+    letter-spacing: 0;
+    color: var(--color-navy-900);
+  }
+
+  .pairs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  /* ---------- Tablet en desktop ---------- */
+  @media (min-width: 768px) {
+    .product-page {
+      padding: 28px var(--page-gutter) var(--section-gap);
+    }
+
+    .product-layout {
+      display: grid;
+      gap: 40px;
+      margin-top: 24px;
+    }
+
+    .product-info {
+      padding: 0;
+    }
+
+    .accordion {
+      margin-top: 40px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .product-layout {
+      grid-template-columns: minmax(0, 752fr) minmax(0, 520fr);
+      gap: 56px;
+      align-items: start;
+    }
+
+    .product-info {
+      padding-top: 8px;
+    }
+  }
+</style>

@@ -1,0 +1,73 @@
+---
+/**
+ * Uitklapbaar blok met een + / − rechts, zoals 'Details & materiaal'.
+ * Zet meerdere onder elkaar in een element met de class 'accordion'
+ * voor de lijn erboven. Werkt zonder JavaScript (<details>).
+ */
+interface Props {
+  title: string;
+  open?: boolean;
+  id?: string;
+}
+
+const { title, open = false, id } = Astro.props;
+---
+
+<details class="accordion-item" open={open} id={id}>
+  <summary class="accordion-summary">
+    <span>{title}</span>
+    <span class="accordion-icon" aria-hidden="true"></span>
+  </summary>
+  <div class="accordion-content">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .accordion-item {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .accordion-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 20px;
+    font-weight: var(--font-weight-medium);
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-grey-900);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .accordion-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .accordion-icon {
+    color: var(--color-grey-500);
+  }
+
+  .accordion-icon::before {
+    content: '+';
+  }
+
+  .accordion-item[open] .accordion-icon::before {
+    content: '−';
+  }
+
+  .accordion-content {
+    padding-bottom: 22px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--color-grey-500);
+  }
+
+  @media (min-width: 768px) {
+    .accordion-summary {
+      padding-block: 22px;
+    }
+  }
+</style>
